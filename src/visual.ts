@@ -949,7 +949,8 @@ export class Visual implements IVisual {
             // Número sobre la tesela, si cabe un círculo legible.
             const tw = n.x1 - n.x0, th = n.y1 - n.y0;
             const tileG = this.svg.querySelector<SVGGElement>(`g[data-pt="${CSS.escape(t.key)}"]`);
-            if (tileG && tw >= 12 && th >= 12) badge(tileG, n.x0 + Math.min(8, tw / 2), n.y0 + Math.min(8, th / 2), Math.min(6, Math.min(tw, th) / 2 - 1), num);
+            // Número en la esquina superior DERECHA: la etiqueta empieza arriba a la izquierda y no se pisa.
+            if (tileG && tw >= 12 && th >= 12) badge(tileG, n.x1 - Math.min(8, tw / 2), n.y0 + Math.min(8, th / 2), Math.min(6, Math.min(tw, th) / 2 - 1), num);
             const iy = RAIL_TITLE_H + i * RAIL_ITEM_H;
             const it = this.el("g", { class: "tctm-rail-it", "data-rail": t.key, role: "listitem", tabindex: "-1" }, g);
             this.el("rect", { x: 0, y: iy, width: w, height: RAIL_ITEM_H - 2, fill: "transparent" }, it);
@@ -1407,8 +1408,13 @@ export class Visual implements IVisual {
                 const t = this.el("text", { x: lx, y: midY + 6 + fs, "font-size": Math.max(7, fs - 1), fill: ink, "text-anchor": anchor }, g);
                 t.textContent = txt;
             };
+            // El punto medio solo si no pisa los extremos.
+            const lfs = Math.max(7, fs - 1);
             lab(x, f(d.lo), "start");
-            if (d.mid !== null) lab(x + bw * clamp((d.mid - d.lo) / ((d.hi - d.lo) || 1), 0, 1), f(d.mid), "middle");
+            if (d.mid !== null) {
+                const mx = x + bw * clamp((d.mid - d.lo) / ((d.hi - d.lo) || 1), 0, 1), hw = this.textW(f(d.mid), lfs) / 2 + 4;
+                if (mx - hw >= x + this.textW(f(d.lo), lfs) && mx + hw <= x + bw - this.textW(f(d.hi), lfs)) lab(mx, f(d.mid), "middle");
+            }
             lab(x + bw, f(d.hi), "end");
             g.setAttribute("aria-label", (title || auto) + ": " + f(d.lo) + " – " + f(d.hi));
         } else {
