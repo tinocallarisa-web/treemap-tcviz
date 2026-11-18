@@ -95,6 +95,8 @@ OBJECTS = [
     ]),
     ("smallMultiples", "Small multiples", [
         ("columns", "Columns (0 = automatic)", "num"),
+        ("panelSize", "Panel size", E(("same", "Enum_sm_same", "Same size"), ("proportional", "Enum_sm_prop", "Proportional to the total"))),
+        ("showTotal", "Total in the title", "bool"),
         ("gap", "Space between panels", "num"),
         ("titleSize", "Title size", "num"),
         ("titleColor", "Title color", "color"),

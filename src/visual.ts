@@ -66,7 +66,7 @@ interface Settings {
     minColor: string; midColor: string; maxColor: string; midpoint: string; midValue: number; classes: number; legend: boolean;
     legendPos: string; legendTitle: boolean; legendTitleText: string; legendFont: number; legendColor: string;
     cmpShow: boolean; cmpLabel: string; posColor: string; negColor: string; colorByChange: boolean;
-    smCols: number; smGap: number; smTitleSize: number; smTitleColor: string;
+    smCols: number; smGap: number; smTitleSize: number; smTitleColor: string; smSize: string; smTotals: boolean;
     hcMode: string; focusColor: string; focusWidth: number; patterns: boolean; dataPatterns: boolean; minText: number;
     reduceMotion: boolean; labelContrast: boolean;
     background: string; guide: boolean;
@@ -81,7 +81,7 @@ const DEFAULTS: Settings = {
     minColor: "#C4314B", midColor: "#F3F2F1", maxColor: "#2B6CB0", midpoint: "auto", midValue: 0, classes: 0, legend: true,
     legendPos: "bottom", legendTitle: true, legendTitleText: "", legendFont: 9, legendColor: "",
     cmpShow: true, cmpLabel: "", posColor: "#107C10", negColor: "#C4314B", colorByChange: true,
-    smCols: 0, smGap: 10, smTitleSize: 12, smTitleColor: "#252423",
+    smCols: 0, smGap: 10, smTitleSize: 12, smTitleColor: "#252423", smSize: "same", smTotals: true,
     hcMode: "auto", focusColor: "#1F4E80", focusWidth: 2, patterns: true, dataPatterns: false, minText: 9,
     reduceMotion: false, labelContrast: true,
     background: "", guide: true,
@@ -152,6 +152,7 @@ function readSettings(objects: Objects): Settings {
         colorByChange: pick("comparison", "colorByChange", "colorByChange"),
         smCols: pick("smallMultiples", "columns", "smCols"), smGap: pick("smallMultiples", "gap", "smGap"),
         smTitleSize: pick("smallMultiples", "titleSize", "smTitleSize"), smTitleColor: pick("smallMultiples", "titleColor", "smTitleColor"),
+        smSize: pick("smallMultiples", "panelSize", "smSize"), smTotals: pick("smallMultiples", "showTotal", "smTotals"),
         hcMode: pick("accessibility", "highContrast", "hcMode"), focusColor: pick("accessibility", "focusColor", "focusColor"),
         focusWidth: pick("accessibility", "focusWidth", "focusWidth"), patterns: pick("accessibility", "patterns", "patterns"),
         dataPatterns: pick("accessibility", "dataPatterns", "dataPatterns"), minText: pick("accessibility", "minTextSize", "minText"),
@@ -189,6 +190,14 @@ function luminance(hex: string): number {
 function contrastRatio(a: string, b: string): number {
     const la = luminance(a), lb = luminance(b);
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+/**
+ * Nombre corto para escribir dentro de la tesela: sin el "Sum of" que Power BI antepone a una columna resumida
+ * ("Sum of Litres" → "Litres"). El tooltip conserva el nombre completo.
+ */
+function shortName(n: string): string {
+    const m = /^(Sum of|Average of|Count of|Suma de|Promedio de|Recuento de|Soma de|Média de|Contagem de|Somme de|Moyenne de|Nombre de|Summe von|Mittelwert von|Anzahl von|Somma di|Media di|Conteggio di|Som van|Gemiddelde van|Aantal van|Suma z|Średnia z|Liczba z)\s+/i.exec(n);
+    return m && n.length > m[0].length ? n.slice(m[0].length) : n;
 }
 /** El que más contrasta sobre el fondo: blanco o casi negro. */
 function autoInk(bg: string): string {
@@ -566,7 +575,7 @@ export class Visual implements IVisual {
         this.detailName = detailCol?.source.displayName || "";
         this.valueName = valCol.source.displayName;
         this.colorName = colorCol?.source.displayName || "";
-        this.extraNames = extraCols.map(c => c.source.displayName);
+        this.extraNames = extraCols.map(c => shortName(c.source.displayName));
         this.extraFormats = extraCols.map(c => this.formatOf(c));
         this.colorFormat = colorCol ? this.formatOf(colorCol) : undefined;
         this.valueFormat = this.formatOf(valCol);
@@ -900,9 +909,12 @@ export class Visual implements IVisual {
                 const x = (i % cols) * (pw + gap), y = this.plotTop + Math.floor(i / cols) * (ph + gap);
                 const g = this.el("g", { transform: `translate(${x},${y})` }, this.svg);
                 const tt = this.el("text", { x: 2, y: s.smTitleSize, "font-size": s.smTitleSize, "font-weight": 600, fill: hc.on ? hc.fg : s.smTitleColor }, g);
-                tt.textContent = this.fit(p ?? "", s.smTitleSize, pw - 4, true);
-                // Misma escala: el área del panel es proporcional a su total.
-                const k = Math.sqrt(totals[i] / maxT);
+                // Título con el total y la parte del panel: la comparación entre paneles no depende del tamaño.
+                const grand = totals.reduce((a, b) => a + b, 0);
+                const full = (p ?? "") + (s.smTotals ? "  ·  " + this.shortFmt(totals[i], this.valueFormat) + (grand > 0 ? " · " + this.pct(totals[i] / grand) : "") : "");
+                tt.textContent = this.textW(full, s.smTitleSize, true) <= pw - 4 ? full : this.fit(p ?? "", s.smTitleSize, pw - 4, true);
+                // Por defecto cada panel llena su celda; "proportional": el área del panel es proporcional a su total.
+                const k = s.smSize === "proportional" ? Math.sqrt(totals[i] / maxT) : 1;
                 const aw = Math.max(10, pw * k), ah = Math.max(10, (ph - titleH) * k);
                 const inner = this.el("g", { transform: `translate(0,${titleH})` }, g);
                 this.drawPanel(inner, trees[i], aw, ah, s, this.sizeClass(aw, ah), false);
@@ -2293,6 +2305,8 @@ export class Visual implements IVisual {
             ]),
             card("smallMultiples", "Small multiples", [
                 num("smallMultiples", "columns", "Columns (0 = automatic)", s.smCols),
+                dd("smallMultiples", "panelSize", "Panel size", s.smSize, [["same", "Enum_sm_same", "Same size"], ["proportional", "Enum_sm_prop", "Proportional to the total"]]),
+                tog("smallMultiples", "showTotal", "Total in the title", s.smTotals),
                 num("smallMultiples", "gap", "Space between panels", s.smGap),
                 num("smallMultiples", "titleSize", "Title size", s.smTitleSize),
                 col("smallMultiples", "titleColor", "Title color", s.smTitleColor),

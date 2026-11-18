@@ -696,6 +696,31 @@
             "numeric": true
           }
         },
+        "panelSize": {
+          "displayName": "Panel size",
+          "displayNameKey": "Prop_smallMultiples_panelSize",
+          "type": {
+            "enumeration": [
+              {
+                "value": "same",
+                "displayName": "Same size",
+                "displayNameKey": "Enum_sm_same"
+              },
+              {
+                "value": "proportional",
+                "displayName": "Proportional to the total",
+                "displayNameKey": "Enum_sm_prop"
+              }
+            ]
+          }
+        },
+        "showTotal": {
+          "displayName": "Total in the title",
+          "displayNameKey": "Prop_smallMultiples_showTotal",
+          "type": {
+            "bool": true
+          }
+        },
         "gap": {
           "displayName": "Space between panels",
           "displayNameKey": "Prop_smallMultiples_gap",
