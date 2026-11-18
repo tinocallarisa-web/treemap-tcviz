@@ -1482,11 +1482,15 @@ export class Visual implements IVisual {
 
     private noteMessages(s: Settings): string[] {
         const msgs: string[] = [];
-        if (this.negCount) msgs.push(this.t("UI_Negatives", "{0} items with negative values not shown ({1}). Percentages use the positive total.")
+        if (this.negCount) msgs.push((this.negCount === 1
+            ? this.t("UI_Negatives1", "1 item with a negative value not shown ({1}). Percentages use the positive total.")
+            : this.t("UI_Negatives", "{0} items with negative values not shown ({1}). Percentages use the positive total."))
             .replace("{0}", String(this.negCount)).replace("{1}", this.shortFmt(this.negSum, this.valueFormat)));
-        if (this.othersCount) msgs.push(this.t("UI_OthersCount", "{0} items grouped into Others").replace("{0}", String(this.othersCount)));
+        if (this.othersCount) msgs.push((this.othersCount === 1 ? this.t("UI_OthersCount1", "1 item grouped into Others")
+            : this.t("UI_OthersCount", "{0} items grouped into Others")).replace("{0}", String(this.othersCount)));
         if (this.proActive && this.hasComparison && s.cmpShow && this.onlyCmpCount)
-            msgs.push(this.t("UI_OnlyCmp", "{0} items only in the comparison period ({1})").replace("{0}", String(this.onlyCmpCount)).replace("{1}", this.shortFmt(this.onlyCmpSum, this.valueFormat)));
+            msgs.push((this.onlyCmpCount === 1 ? this.t("UI_OnlyCmp1", "1 item only in the comparison period ({1})")
+                : this.t("UI_OnlyCmp", "{0} items only in the comparison period ({1})")).replace("{0}", String(this.onlyCmpCount)).replace("{1}", this.shortFmt(this.onlyCmpSum, this.valueFormat)));
         if (this.truncatedAt) msgs.push(this.t("UI_Truncated", "Showing the first {0} rows Power BI sent.").replace("{0}", String(this.truncatedAt)));
         const wanted = this.attemptedPro();
         if (!this.proActive && wanted.length && !this.isEditing())
