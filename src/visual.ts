@@ -948,9 +948,9 @@ export class Visual implements IVisual {
         const ink = hc.on ? hc.fg : (s.labelColor && !s.labelContrast ? s.labelColor
             : (s.labelColor && contrastRatio(s.labelColor, fill) >= 4.5 ? s.labelColor : (contrastRatio("#FFFFFF", fill) >= contrastRatio("#252423", fill) ? "#FFFFFF" : "#252423")));
         const leaf = members[0];
-        const extra: string[] = [];
+        const extra: { name: string; v: string }[] = [];
         if (!others && this.proActive) {
-            this.extraNames.forEach((nm, k) => { const v = leaf.extra[k]; if (v !== null && v !== undefined) extra.push(this.shortFmt(v, this.extraFormats[k])); });
+            this.extraNames.forEach((nm, k) => { const v = leaf.extra[k]; if (v !== null && v !== undefined) extra.push({ name: nm, v: this.shortFmt(v, this.extraFormats[k]) }); });
         }
         let changeTxt = "";
         if (this.proActive && this.hasComparison && s.cmpShow) {
@@ -970,8 +970,14 @@ export class Visual implements IVisual {
             const p = opts.pct && s.showPercent ? pctTxt : "";
             if (opts.split) { if (v) out.push({ t: v, size: small }); if (p) out.push({ t: p, size: small, dim: true }); }
             else if (v || p) out.push({ t: [v, p].filter(Boolean).join(" · "), size: small });
-            for (const e of extra) out.push({ t: e, size: small, dim: true });
-            if (changeTxt) out.push({ t: changeTxt, size: small, color: this.changeColor(changeTxt, fill, s, hc.on) });
+            // Cada valor extra dice qué es: "Gross margin % 58.0%"; si no cabe, el nombre abreviado; si tampoco, solo el valor.
+            for (const e of extra) {
+                const full = e.name + " " + e.v;
+                const room = nameW - this.textW(" " + e.v, small);
+                const abbr = this.fit(e.name, small, room);
+                out.push({ t: this.textW(full, small) <= nameW ? full : (abbr ? abbr + " " + e.v : e.v), size: small, dim: true });
+            }
+            if (changeTxt) out.push({ t: changeTxt, size: small, color: this.changeColor(changeTxt, fill, s, hc.on, ink) });
             const total = out.reduce((t, l) => t + l.size * 1.2, 0);
             if (total > h - pad * 1.5) return null;
             if (out.some(l => l !== out[0] && this.textW(l.t, l.size) > nameW)) return null;
@@ -1019,11 +1025,15 @@ export class Visual implements IVisual {
         return (c > 0.0005 ? "▲ +" : c < -0.0005 ? "▼ −" : "± ") + p + tail;
     }
 
-    private changeColor(txt: string, fill: string, s: Settings, hc: boolean): string | undefined {
-        if (hc) return undefined;
+    /**
+     * Color de la variación: el de subida o bajada solo si TODAS las teselas lo leerían (fondo neutro, sin escala);
+     * con la escala de color, siempre el de la etiqueta. Mezclar verdes y negros en el mismo gráfico confunde, y la
+     * flecha y el signo ya dicen el sentido (no depende del color).
+     */
+    private changeColor(txt: string, fill: string, s: Settings, hc: boolean, ink: string): string | undefined {
+        if (hc || this.colorDomain) return ink;
         const c = txt.startsWith("▲") ? s.posColor : txt.startsWith("▼") ? s.negColor : undefined;
-        // Si el color no se lee sobre la tesela, la flecha ya lo dice: se queda el color de la etiqueta.
-        return c && contrastRatio(c, fill) >= 3 ? c : undefined;
+        return c && contrastRatio(c, fill) >= 3 ? c : ink;
     }
 
     private drawGroup(gp: SVGGElement, n: RNode, s: Settings, hc: { on: boolean; fg: string; bg: string }, size: string, panelTotal: number, interactive: boolean): void {
@@ -1057,26 +1067,32 @@ export class Visual implements IVisual {
         hit.setAttribute("fill-opacity", bg ? "1" : "0");
         const ink = hc.on ? hc.fg : (bg ? (contrastRatio("#FFFFFF", bg) > contrastRatio("#252423", bg) ? "#FFFFFF" : "#252423") : s.headerColor);
         const fsz = lvl === 1 ? clamp(s.headerFont, 7, 24) : clamp(s.headerFont - 2, 7, 22);
-        let label = n.data.name;
+        // Partes en orden de importancia; si no caben, se quitan desde el final antes de cortar el nombre.
+        // La media ponderada de Color no va en el texto (con una medida que se suma no significa nada): va en el
+        // color de la banda y en el tooltip.
+        const parts: string[] = [];
         if (s.headerTotal) {
-            const parts = [this.shortFmt(n.data.value, this.valueFormat)];
+            parts.push(this.shortFmt(n.data.value, this.valueFormat));
             if (pb.base > 0) parts.push(this.pct(n.data.value / pb.base) + (lvl === 1 || s.percentOf === "total" ? " " + this.t("UI_OfTotal", "of total") : ""));
-            if (weighted !== null) parts.push(this.colorName + " " + this.shortFmt(weighted, this.colorFormat));
             if (this.proActive && this.hasComparison && s.cmpShow) {
                 const cmp = n.leaves().reduce((t, x: RNode) => t + (x.data.leaf ? (x.data.leaf.cmp ?? 0) : (x.data.members || []).reduce((a, m) => a + (m.cmp ?? 0), 0)), 0);
                 parts.push(this.changeText(n.data.value, cmp || null));
             }
-            label += "  " + parts.join(" · ");
+        }
+        let label = "";
+        for (let k = parts.length; k >= 0; k--) {
+            const cand = n.data.name + (k ? "  " + parts.slice(0, k).join(" · ") : "");
+            if (this.textW(cand, fsz, s.headerBold) <= w - 8) { label = cand; break; }
         }
         const tt = this.el("text", { x: n.x0 + 4, y: n.y0 + hh / 2 + fsz * 0.36, "font-size": fsz, "font-weight": s.headerBold ? 600 : 400, fill: ink, "pointer-events": "none" }, g);
-        tt.textContent = this.fit(label, fsz, w - 8, s.headerBold) || this.fit(n.data.name, fsz, w - 8, s.headerBold);
+        tt.textContent = label || this.fit(n.data.name, fsz, w - 8, s.headerBold);
         this.subSelectable(tt, "headers", this.t("Obj_headers", "Group headers"), powerbi.visuals.SubSelectionStylesType.Text);
         g.setAttribute("aria-label", n.data.name + ", " + this.fmt(n.data.value, this.valueFormat) + (pb.base > 0 ? ", " + this.pct(n.data.value / pb.base) + " " + this.t("UI_Of", "of") + " " + pb.name : "")
             + (interactive ? ". " + this.t("UI_ZoomHint", "Enter to zoom in") : ""));
         if (interactive && this.singlePanel) {
             g.addEventListener("click", (e) => { if (this.formatMode || this.suppressClick) return; e.stopPropagation(); this.zoomTo(n.data.key); });
             g.addEventListener("keydown", (e: KeyboardEvent) => this.keyNav(e, g, () => this.zoomTo(n.data.key)));
-            g.addEventListener("mousemove", (e) => this.groupTooltip(n, pb, e.clientX, e.clientY));
+            g.addEventListener("mousemove", (e) => this.groupTooltip(n, pb, e.clientX, e.clientY, weighted));
             g.addEventListener("mouseleave", () => this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }));
         }
     }
@@ -1426,12 +1442,13 @@ export class Visual implements IVisual {
         this.host.tooltipService.show({ dataItems: items as any, identities: t.ids, coordinates: [x, y], isTouchEvent: false });
     }
 
-    private groupTooltip(n: RNode, pb: { base: number; name: string }, x: number, y: number): void {
+    private groupTooltip(n: RNode, pb: { base: number; name: string }, x: number, y: number, weighted: number | null): void {
         const items: powerbi.extensibility.VisualTooltipDataItem[] = [
             { displayName: this.groupNames[n.data.level - 1] || "", value: n.data.name },
             { displayName: this.valueName, value: this.fmt(n.data.value, this.valueFormat) },
         ];
         if (pb.base > 0) items.push({ displayName: this.t("UI_PctOf", "% of {0}").replace("{0}", pb.name), value: this.pct(n.data.value / pb.base, 1) });
+        if (weighted !== null) items.push({ displayName: this.colorName + " " + this.t("UI_Weighted", "(weighted by {0})").replace("{0}", this.valueName), value: this.fmt(weighted, this.colorFormat) });
         items.push({ displayName: "", value: this.t("UI_ZoomTip", "Click to zoom in") });
         this.host.tooltipService.show({ dataItems: items as any, identities: [], coordinates: [x, y], isTouchEvent: false });
     }
