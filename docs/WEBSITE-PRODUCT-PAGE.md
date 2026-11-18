@@ -6,7 +6,7 @@ publishes the offer; the AppSource button works then. Then: icon `logos/icons/tr
 screenshot and infographic with `node scripts/screenshots.js`, the guide is generated from this entry by
 `scripts/guides.js`, `node scripts/build.js`.
 
-`price` is a placeholder (Marimekko's): Tino sets it with the plan in Partner Center.
+Price as Marimekko (0.99 USD per user per month, 9.99 per year), confirmed by Tino 18-11-2026.
 
 ```js
   {
@@ -23,7 +23,7 @@ screenshot and infographic with `node scripts/screenshots.js`, the guide is gene
     tagline: "Treemap for Power BI: group headers with totals, percent labels that fit, an honest Others, the change vs last year.",
     seoTitle: "Treemap for Power BI: Percent Labels, Group Headers, Change vs Last Year | tcviz",
     seoDescription: "A Power BI treemap whose labels say what, how much and what share: framed groups with totals, an honest Others, negatives counted. Change vs last year and colour by margin in Pro.",
-    category: "Comparison",
+    category: "Hierarchy",
     price: 0.99,
     noTrial: true,
     version: "1.0.0.0",

@@ -95,7 +95,7 @@ Support: support@tcviz.com
 |---|---|
 | Plan ID | **`treemap-pro`** (exactly this: the code accepts it and any other paid plan of this offer) |
 | Plan name | Treemap Pro |
-| Price | **Tino decides.** Reference: Marimekko 0.99 USD per user per month, 9.99 USD per user per year (round local prices with `utillaje/redondear_precios.py`). Prices of the series are not changed until the December balance. |
+| Price | 0.99 USD per user per month, 9.99 USD per user per year, as Marimekko (confirmed by Tino 18-11-2026; round local prices with `utillaje/redondear_precios.py`) |
 | Trial | None, as Marimekko, Radar and Box & Whisker |
 | Plan description | Pro adds the change against the prior period or the target on every tile, with tiles coloured by the change; colour by a measure with a legend; up to three more values in the label; small multiples; conditional formatting (fx) on each detail tile; and six style templates. Includes everything in the free version. |
 
