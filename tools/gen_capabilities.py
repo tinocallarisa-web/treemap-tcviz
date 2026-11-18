@@ -33,6 +33,7 @@ OBJECTS = [
     ]),
     ("style", "Style template", [
         ("template", "Template", TEMPLATES),
+        ("guide", "Setup guide", "bool"),
     ]),
     ("layout", "Layout", [
         ("sort", "Order tiles by", E(("value", "Enum_sort_value", "Value"), ("name", "Enum_sort_name", "Name"), ("data", "Enum_sort_data", "Model order"))),

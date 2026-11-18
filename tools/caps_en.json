@@ -26,6 +26,7 @@
   "Enum_tpl_signal": "Signal (Pro)",
   "Enum_tpl_aurora": "Aurora (Pro)",
   "Enum_tpl_terrace": "Terrace (Pro)",
+  "Prop_style_guide": "Setup guide",
   "Obj_layout": "Layout",
   "Prop_layout_sort": "Order tiles by",
   "Enum_sort_value": "Value",

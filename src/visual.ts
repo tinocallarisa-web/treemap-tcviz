@@ -69,7 +69,7 @@ interface Settings {
     smCols: number; smGap: number; smTitleSize: number; smTitleColor: string;
     hcMode: string; focusColor: string; focusWidth: number; patterns: boolean; dataPatterns: boolean; minText: number;
     reduceMotion: boolean; labelContrast: boolean;
-    background: string;
+    background: string; guide: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -84,7 +84,7 @@ const DEFAULTS: Settings = {
     smCols: 0, smGap: 10, smTitleSize: 12, smTitleColor: "#252423",
     hcMode: "auto", focusColor: "#1F4E80", focusWidth: 2, patterns: true, dataPatterns: false, minText: 9,
     reduceMotion: false, labelContrast: true,
-    background: "",
+    background: "", guide: true,
 };
 
 /**
@@ -156,7 +156,7 @@ function readSettings(objects: Objects): Settings {
         focusWidth: pick("accessibility", "focusWidth", "focusWidth"), patterns: pick("accessibility", "patterns", "patterns"),
         dataPatterns: pick("accessibility", "dataPatterns", "dataPatterns"), minText: pick("accessibility", "minTextSize", "minText"),
         reduceMotion: pick("accessibility", "reduceMotion", "reduceMotion"), labelContrast: pick("accessibility", "labelContrast", "labelContrast"),
-        background: pick("background", "color", "background"),
+        background: pick("background", "color", "background"), guide: pick("style", "guide", "guide"),
     };
 }
 
@@ -297,6 +297,8 @@ export class Visual implements IVisual {
     public visualOnObjectFormatting: powerbi.extensibility.visual.VisualOnObjectFormatting;
     private subSelectionHelper: HtmlSubSelectionHelper;
     private formatMode = false;
+    private guideEl: HTMLDivElement;
+    private guideStep = 1;
     /** Filas por bloques: Power BI entrega 30.000 cada vez; el visual pide las siguientes. */
     private lastFetchCount = 0;
     private fetchRounds = 0;
@@ -336,6 +338,9 @@ export class Visual implements IVisual {
         this.watermarkEl.className = "tctm-watermark";
         this.watermarkEl.setAttribute("aria-hidden", "true");
         this.root.appendChild(this.watermarkEl);
+        this.guideEl = document.createElement("div");
+        this.guideEl.className = "tctm-guide";
+        this.root.appendChild(this.guideEl);
 
         this.subSelectionHelper = HtmlSubSelectionHelper.createHtmlSubselectionHelper({
             hostElement: options.element,
@@ -750,6 +755,7 @@ export class Visual implements IVisual {
             this.clearSvg(); this.noteEl.style.display = "none";
             this.watermarkEl.style.display = "none";
             this.landing(vp.width, vp.height);
+            this.guideEl.style.display = "none";
             this.warnings();
             return;
         }
@@ -761,6 +767,7 @@ export class Visual implements IVisual {
         this.warnings();
         this.notifyProFeatureBlocked();
         this.paintSelection();
+        this.renderGuide(vp.width, vp.height);
     }
 
     private textW(txt: string, size: number, bold = false): number {
@@ -1748,6 +1755,176 @@ export class Visual implements IVisual {
         if (this.keyboardNav) this.svg.querySelector<SVGGElement>("g[tabindex='0']")?.focus();
     }
 
+    // ── Asistente de configuración (S18) ──────────────────────────────────────
+
+    /**
+     * Asistente en tres pasos, solo editando y con sitio: (1) tus campos, (2) probar funciones con tus datos, (3) el
+     * estilo. No toca los pozos de datos. persistProperties solo desde un clic. ✕ o Terminar lo cierran
+     * (style.guide = false); se vuelve a abrir en Formato → Style template.
+     */
+    private renderGuide(W: number, H: number): void {
+        const el = this.guideEl;
+        while (el.firstChild) el.removeChild(el.firstChild);
+        el.style.display = "none";
+        if (!this.isEditing() || this.formatMode || !this.s.guide || !this.canInteract || !this.hasData || W < 420 || H < 260) return;
+        const hc = this.hc();
+        const blue = hc.on ? hc.sel : "#2B6CB0";
+        const fg = hc.on ? hc.fg : "#252423";
+        const muted = hc.on ? hc.fg : "#605E5C";
+        el.style.display = "block";
+        el.style.background = hc.on ? hc.bg : "#FFFFFF";
+        el.style.borderColor = blue;
+        el.style.color = fg;
+        el.setAttribute("role", "dialog");
+        el.setAttribute("aria-label", this.t("Guide_Title", "Setup guide"));
+        el.onclick = e => e.stopPropagation();
+        el.onpointerdown = e => e.stopPropagation();
+        el.onkeydown = e => e.stopPropagation();
+        const mk = (tag: string, cls: string, text?: string): HTMLElement => {
+            const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n;
+        };
+        const button = (label: string, primary: boolean, act: () => void): HTMLButtonElement => {
+            const b = mk("button", "tctm-g-btn", label) as HTMLButtonElement;
+            b.type = "button";
+            b.style.borderColor = blue;
+            b.style.background = primary ? blue : "transparent";
+            b.style.color = primary ? (hc.on ? hc.bg : "#FFFFFF") : blue;
+            b.addEventListener("click", act);
+            return b;
+        };
+        const go = (n: number) => { this.guideStep = n; this.renderGuide(W, H); };
+        const finish = () => { this.guideStep = 1; this.persist("style", { guide: false }); };
+        const head = mk("div", "tctm-g-head");
+        const step = mk("div", "", this.t("Guide_Step", "Setup · step {0} of 3").replace("{0}", String(this.guideStep)));
+        step.style.color = blue;
+        const close = mk("button", "tctm-g-close", "✕") as HTMLButtonElement;
+        close.type = "button";
+        close.title = this.t("Guide_Close", "Close the guide");
+        close.setAttribute("aria-label", close.title);
+        close.style.color = muted;
+        close.addEventListener("click", finish);
+        head.appendChild(step); head.appendChild(close);
+        el.appendChild(head);
+        const title = mk("div", "tctm-g-title");
+        el.appendChild(title);
+        const foot = mk("div", "tctm-g-foot");
+        const has = (role: string) => this.roleBound(role);
+        const objs: any = this.lastDv?.metadata?.objects ?? {};
+        const proChip = (parent: HTMLElement) => {
+            if (this.isPro) return;
+            const chip = mk("span", "tctm-g-chip", "Pro");
+            if (hc.on) { chip.style.background = "transparent"; chip.style.border = "1px solid " + fg; chip.style.color = fg; }
+            parent.appendChild(chip);
+        };
+        if (this.guideStep === 1) {
+            title.textContent = this.t("Guide_Fields", "Your data");
+            const row = (done: boolean, name: string, why: string, pro = false) => {
+                const f = mk("div", "tctm-g-item");
+                const mark = mk("span", "", done ? "✓" : "○");
+                mark.setAttribute("aria-label", done ? this.t("Guide_Done", "added") : this.t("Guide_Todo", "not added"));
+                mark.style.color = done ? (hc.on ? fg : "#107C10") : muted;
+                const txt = mk("span", "");
+                txt.appendChild(mk("b", "", name));
+                if (pro) proChip(txt);
+                txt.appendChild(document.createTextNode(" — " + why));
+                txt.style.color = done ? muted : fg;
+                f.appendChild(mark); f.appendChild(txt);
+                el.appendChild(f);
+            };
+            row(has("group"), this.t("Role_group", "Group"), this.t("Guide_GroupWhy", "framed groups with a header; two fields nest"));
+            row(has("details"), this.t("Role_details", "Details"), this.t("Guide_DetailsWhy", "the tiles inside each group; a hierarchy gives drilldown"));
+            row(has("value"), this.t("Role_value", "Value"), this.t("Guide_ValueWhy", "the size of each tile"));
+            row(has("comparison"), this.t("Guide_Comparison", "Comparison"), this.t("Guide_ComparisonWhy", "prior year or target: the change on every tile"), true);
+            row(has("color"), this.t("Guide_Color", "Color by measure"), this.t("Guide_ColorWhy", "margin or growth as the tile color, with a legend"), true);
+            const note = mk("div", "tctm-g-note", this.t("Guide_Wells", "Drag the fields into the field wells; this list updates by itself."));
+            note.style.color = muted;
+            el.appendChild(note);
+            foot.appendChild(button(this.t("Guide_Next", "Next"), true, () => go(2)));
+        } else if (this.guideStep === 2) {
+            title.textContent = this.t("Guide_TryTitle", "Try it on your data");
+            const style = PRO_STYLES.indexOf(String(objs.style?.template ?? "")) >= 0;
+            const byChange = objs.comparison?.colorByChange !== false;
+            const rail = objs.labels?.rail !== false;
+            const pats = objs.accessibility?.dataPatterns === true;
+            const tries: [string, string, boolean, boolean, boolean, () => void, string][] = [
+                [this.t("Guide_TryStyles", "Collection styles"), this.t("Guide_TryStylesWhy", "six looks shared with KPI Card, Pareto and the rest of TCViz"),
+                    true, style, true, () => this.persist("style", { template: style ? "clean" : "boardroom" }), ""],
+                [this.t("Guide_TryChange", "Color by the change"), this.t("Guide_TryChangeWhy", "green where it grew, red where it fell, on every tile"),
+                    true, has("comparison") && byChange, has("comparison"), () => this.persist("comparison", { colorByChange: !byChange, show: true }),
+                    this.t("Guide_NeedsCmp", "drag the prior-year measure into Comparison first")],
+                [this.t("Guide_TryRail", "List what does not fit"), this.t("Guide_TryRailWhy", "the tiles too small to label, named in a side list"),
+                    false, rail, true, () => this.persist("labels", { rail: !rail }), ""],
+                [this.t("Guide_TryPatterns", "Patterns on tiles"), this.t("Guide_TryPatternsWhy", "groups told apart without relying on color"),
+                    false, pats, true, () => this.persist("accessibility", { dataPatterns: !pats }), ""],
+            ];
+            for (const [name, why, pro, on, possible, act, missing] of tries) {
+                const f = mk("div", "tctm-g-try");
+                const txt = mk("span", "");
+                txt.appendChild(mk("b", "", name));
+                if (pro) proChip(txt);
+                txt.appendChild(document.createTextNode(" — " + (possible ? why : missing)));
+                txt.style.color = possible ? fg : muted;
+                const b = button(on ? this.t("Guide_On", "On") : this.t("Guide_Try", "Try"), on, act);
+                b.setAttribute("aria-pressed", String(on));
+                if (!possible) { b.disabled = true; b.style.opacity = "0.45"; b.style.cursor = "default"; }
+                f.appendChild(txt); f.appendChild(b);
+                el.appendChild(f);
+            }
+            if (!this.isPro) {
+                const note = mk("div", "tctm-g-note", this.t("Guide_TryNote", "Without a licence Pro features show under a watermark while you edit; reading view shows the free chart."));
+                note.style.color = muted;
+                el.appendChild(note);
+            }
+            foot.appendChild(button(this.t("Guide_Back", "Back"), false, () => go(1)));
+            foot.appendChild(button(this.t("Guide_Next", "Next"), true, () => go(3)));
+        } else {
+            title.textContent = this.t("Guide_Style", "Pick a style");
+            const current = String(objs.style?.template ?? "clean");
+            const grid = mk("div", "tctm-g-grid");
+            const names: [string, string][] = [["clean", this.t("Enum_tpl_clean", "Report theme")],
+                ...PRO_STYLES.map(k => [k, this.t("Enum_tpl_" + k, k.charAt(0).toUpperCase() + k.slice(1) + " (Pro)")] as [string, string])];
+            for (const [name, label] of names) {
+                const chip = mk("button", "tctm-g-tpl") as HTMLButtonElement;
+                chip.type = "button";
+                chip.setAttribute("aria-pressed", String(name === current));
+                chip.style.borderColor = name === current ? blue : "#C8C6C4";
+                chip.style.borderWidth = name === current ? "2px" : "1px";
+                chip.appendChild(this.miniTreemap(name, hc.on));
+                chip.appendChild(mk("div", "", this.isPro ? label.replace(/\s*\(Pro\)\s*$/, "") : label));
+                chip.addEventListener("click", () => this.persist("style", { template: name }));
+                grid.appendChild(chip);
+            }
+            el.appendChild(grid);
+            foot.appendChild(button(this.t("Guide_Back", "Back"), false, () => go(2)));
+            foot.appendChild(button(this.t("Guide_Finish", "Finish"), true, finish));
+        }
+        el.appendChild(foot);
+    }
+
+    /** Miniatura de un estilo: un treemap de cuatro teselas con sus colores y su fondo. */
+    private miniTreemap(name: string, hc: boolean): SVGSVGElement {
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+        svg.setAttribute("width", "64"); svg.setAttribute("height", "36"); svg.setAttribute("aria-hidden", "true");
+        const tok = STYLE_TOKENS[name];
+        if (tok && !hc) svg.style.background = tok.grad ?? tok.bg;
+        const pal: any = this.host.colorPalette;
+        const cols = tok ? tok.series : [0, 1, 2, 3].map(i => pal?.getColor?.("tcviz-mini-" + i)?.value ?? "#2B6CB0");
+        const gap = tok ? tok.bg : "#FFFFFF";
+        [[2, 2, 34, 32, 0], [37, 2, 25, 18, 1], [37, 21, 13, 13, 2], [51, 21, 11, 13, 3]].forEach(([x, y, w, h, i]) => {
+            const r = document.createElementNS(NS, "rect");
+            r.setAttribute("x", String(x)); r.setAttribute("y", String(y)); r.setAttribute("width", String(w)); r.setAttribute("height", String(h));
+            r.setAttribute("fill", hc ? "none" : cols[i % cols.length]); r.setAttribute("stroke", hc ? "#FFFFFF" : gap); r.setAttribute("stroke-width", "1");
+            svg.appendChild(r);
+        });
+        return svg;
+    }
+
+    /** Guardar un ajuste. Solo desde un clic del asistente: nunca en el callback de selección (marcadores). */
+    private persist(objectName: string, properties: any): void {
+        this.host.persistProperties({ merge: [{ objectName, selector: null as any, properties }] });
+    }
+
     // ── Pantalla de inicio ────────────────────────────────────────────────────
 
     private landing(w: number, h: number): void {
@@ -2048,6 +2225,7 @@ export class Visual implements IVisual {
             card("style", "Style template", [
                 dd("style", "template", "Template", s.template, [["clean", "Enum_tpl_clean", "Report theme"],
                     ...PRO_STYLES.map(k => [k, "Enum_tpl_" + k, k.charAt(0).toUpperCase() + k.slice(1) + " (Pro)"] as [string, string, string])]),
+                tog("style", "guide", "Setup guide", s.guide),
             ]),
             card("layout", "Layout", [
                 dd("layout", "sort", "Order tiles by", s.sort, [["value", "Enum_sort_value", "Value"], ["name", "Enum_sort_name", "Name"], ["data", "Enum_sort_data", "Model order"]]),
