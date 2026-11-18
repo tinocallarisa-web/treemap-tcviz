@@ -89,17 +89,29 @@ const DEFAULTS: Settings = {
  * Plantillas: un punto de partida. Solo rellenan lo que el usuario no ha tocado. "clean" es el tema del
  * informe y es gratis; las otras cinco son Pro (vista previa con marca de agua).
  */
-const TEMPLATES: Record<string, Partial<Settings>> = {
-    clean: {},
-    classic: { borderWidth: 1.5, groupBorderWidth: 2, headerBg: "#F3F2F1", headerBold: true },
-    minimal: { borderWidth: 0.5, groupGap: 6, groupBorderWidth: 0, labelFont: 14, headerBold: false, headerColor: "#605E5C" },
-    contrast: { borderColor: "#252423", borderWidth: 1, groupBorderColor: "#000000", groupBorderWidth: 2, headerColor: "#000000", headerBold: true, labelBold: true },
-    compact: { groupGap: 1, headerFont: 10, labelFont: 12, borderWidth: 0.5 },
-    // Estética de IBCS (sobria, grises). Es un estilo: no afirma cumplimiento del estándar.
-    ibcs: { borderColor: "#FFFFFF", borderWidth: 1, headerColor: "#262626", groupBorderColor: "#FFFFFF" },
+/**
+ * Los seis estilos de la colección (Pro, con vista previa), con los mismos tokens que KPI Card, Pareto, Line Chart e
+ * Histogram: una página en Boardroom se ve como un solo informe. "clean" = Report theme (gratis, por defecto).
+ */
+const PRO_STYLES = ["boardroom", "ledger", "editorial", "signal", "aurora", "terrace"];
+interface StyleTokens { bg: string; text: string; axis: string; grid: string; plan: string; up: string; down: string; series: string[]; font?: string; grad?: string; }
+const STYLE_TOKENS: Record<string, StyleTokens> = {
+    boardroom: { bg: "#16263D", text: "#F2F0E8", axis: "#9FB0C6", grid: "#2A3E5C", plan: "#6FCF97", up: "#6FCF97", down: "#EB8A7B", series: ["#C9A45C", "#8FB8E8", "#EB8A7B", "#6FCF97", "#C5D3E3"] },
+    ledger: { bg: "#FBF8EF", text: "#231F16", axis: "#6E6652", grid: "#D9D2BE", plan: "#946A10", up: "#2F6B3B", down: "#A32A2A", series: ["#7A1F1F", "#3A3528", "#2F6B3B", "#946A10", "#B7AD92"], font: "Georgia, serif" },
+    editorial: { bg: "#FFFFFF", text: "#111111", axis: "#5F5F5F", grid: "#E2E2E2", plan: "#111111", up: "#111111", down: "#D7263D", series: ["#D7263D", "#111111", "#5F5F5F", "#BDBDBD", "#8C1C2B"], font: "Georgia, serif" },
+    signal: { bg: "#FFFFFF", text: "#14202B", axis: "#566472", grid: "#D9DEE4", plan: "#B7791F", up: "#1F7A4D", down: "#C0392B", series: ["#1F7A4D", "#14202B", "#B7791F", "#C0392B", "#9AA5B1"] },
+    aurora: { bg: "#10395E", text: "#FFFFFF", axis: "#C5D3E3", grid: "#3A5C7E", plan: "#FFD27D", up: "#7CE7D0", down: "#FF9DB0", series: ["#7CE7D0", "#FFD27D", "#FF9DB0", "#9DB7FF", "#C5D3E3"], grad: "linear-gradient(135deg, #1B1147, #10395E 50%, #0B5A5E)" },
+    terrace: { bg: "#FBF5EC", text: "#3A2A1E", axis: "#7A6450", grid: "#E5D6C2", plan: "#5E7128", up: "#5E7128", down: "#B5372A", series: ["#B5532A", "#5E7128", "#B5782A", "#B5372A", "#C9A77E"] },
 };
+const TEMPLATES: Record<string, Partial<Settings>> = { clean: {} };
+for (const k of PRO_STYLES) {
+    const t = STYLE_TOKENS[k];
+    // Los huecos entre teselas y grupos toman el fondo del estilo; las cabeceras, una banda del color de la rejilla.
+    TEMPLATES[k] = { borderColor: t.bg, borderWidth: 1, groupBorderColor: t.bg, headerBg: t.grid, headerColor: t.text,
+        othersColor: t.grid, posColor: t.up, negColor: t.down, minColor: t.down, midColor: t.grid, maxColor: t.up,
+        smTitleColor: t.axis, focusColor: t.plan };
+}
 
-const IBCS_GREYS = ["#404040", "#7F7F7F", "#A6A6A6", "#595959", "#BFBFBF", "#262626"];
 
 type Objects = powerbi.DataViewObjects | undefined;
 
@@ -442,6 +454,24 @@ export class Visual implements IVisual {
         return !this.isPro && this.isEditing() && this.licenseResolved && !this.licenseEnvUnsupported;
     }
 
+    /** Tokens del estilo de la colección que se dibuja (null con Report theme o alto contraste). */
+    private look(): StyleTokens | null { return this.curLook; }
+    private curLook: StyleTokens | null = null;
+    private computeLook(): StyleTokens | null {
+        const t = this.effective().template;
+        return !this.hc().on && PRO_STYLES.indexOf(t) >= 0 ? STYLE_TOKENS[t] : null;
+    }
+
+    /** Tinta principal y secundaria: la del estilo, o la del tema del informe. */
+    private inkMain(): string {
+        const p: any = this.host.colorPalette;
+        return this.look()?.text ?? p?.foreground?.value ?? "#252423";
+    }
+    private inkDim(): string {
+        const p: any = this.host.colorPalette;
+        return this.look()?.axis ?? p?.foregroundNeutralSecondary?.value ?? "#605E5C";
+    }
+
     private get proActive(): boolean {
         return this.isPro || this.isPreview();
     }
@@ -703,7 +733,10 @@ export class Visual implements IVisual {
         if (this.destroyed || !this.lastOptions) return;
         const vp = this.lastOptions.viewport;
         const hc = this.hc();
-        this.root.style.background = hc.on ? hc.bg : (this.s.background || "transparent");
+        this.curLook = this.hasData ? this.computeLook() : null;
+        const look = this.curLook;
+        this.root.style.background = hc.on ? hc.bg : (this.s.background || (look ? (look.grad ?? look.bg) : "transparent"));
+        this.root.style.fontFamily = look?.font ?? "";
         this.subSelectable(this.root, "background", this.t("Obj_background", "Background"), powerbi.visuals.SubSelectionStylesType.Shape);
         if (!this.hasData) {
             this.clearSvg(); this.noteEl.style.display = "none";
@@ -781,7 +814,8 @@ export class Visual implements IVisual {
     }
 
     private groupColor(name: string, index: number, s: Settings): string {
-        if (s.template === "ibcs") return IBCS_GREYS[index % IBCS_GREYS.length];
+        const look = this.look();
+        if (look) return look.series[index % look.series.length];
         if (s.fill && !this.groupLevels) return s.fill;
         return this.host.colorPalette.getColor(name).value;
     }
@@ -874,8 +908,8 @@ export class Visual implements IVisual {
      * (si cabe). Pasar el ratón o el foco por una línea marca su tesela; clic o Enter la selecciona.
      */
     private drawRail(items: Tile[], x: number, y: number, w: number, h: number, s: Settings, hc: { on: boolean; fg: string; bg: string; sel: string }): void {
-        const fg = hc.on ? hc.fg : "#252423", dim = hc.on ? hc.fg : "#605E5C";
-        const badgeBg = hc.on ? hc.fg : "#252423", badgeFg = hc.on ? hc.bg : "#FFFFFF";
+        const fg = hc.on ? hc.fg : this.inkMain(), dim = hc.on ? hc.fg : this.inkDim();
+        const badgeBg = hc.on ? hc.fg : this.inkMain(), badgeFg = hc.on ? hc.bg : autoInk(this.inkMain());
         const g = this.el("g", { class: "tctm-rail", transform: `translate(${x},${y})`, role: "list", "aria-label": this.t("UI_RailTitle", "Too small to label") }, this.svg);
         const title = this.el("text", { x: 0, y: 11, "font-size": 10, "font-weight": 600, fill: dim }, g);
         title.textContent = this.fit(this.t("UI_RailTitle", "Too small to label"), 10, w, true);
@@ -932,7 +966,7 @@ export class Visual implements IVisual {
             const p = this.el("pattern", { id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: `rotate(${angle})` }, defs);
             this.el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: color, "stroke-width": 1.5, "stroke-opacity": 0.45 }, p);
         };
-        make("tctm-stripe", 45, hc ? "#FFFFFF" : "#605E5C");
+        make("tctm-stripe", 45, hc ? "#FFFFFF" : this.inkDim());
         if (s.dataPatterns) [0, 45, 90, 135, 20, 160].forEach((a, i) => make("tctm-p" + i, a, "#000000"));
     }
 
@@ -1020,7 +1054,7 @@ export class Visual implements IVisual {
         else if (others) { fill = s.othersColor || "#C8C6C4"; if (s.patterns) patternFill = "url(#tctm-stripe)"; }
         else if (scaleOn) {
             const v = this.scaleValue(leaf);
-            if (v === null) { fill = "#E1DFDD"; if (s.patterns) patternFill = "url(#tctm-stripe)"; } else fill = this.scaleColor(v, s);
+            if (v === null) { fill = this.look()?.grid ?? "#E1DFDD"; if (s.patterns) patternFill = "url(#tctm-stripe)"; } else fill = this.scaleColor(v, s);
         } else if (leaf.rule && (!this.hasDetails || this.proActive)) fill = leaf.rule;
         else if (this.groupLevels) fill = topColors.get(this.ancestorTop(n)) || this.groupColor(leaf.groups[0], 0, s);
         else fill = s.fill || this.groupColor(leaf.name, 0, s);
@@ -1193,7 +1227,8 @@ export class Visual implements IVisual {
         const hit = this.el("rect", { x: n.x0, y: n.y0, width: w, height: hh, fill: bg || "transparent", class: "tctm-hd-hit" }, g);
         hit.setAttribute("fill-opacity", bg ? "1" : "0");
         // Texto: el elegido a mano (o el del estilo) donde se lee sobre la banda; si no se leería, blanco o negro.
-        const chosenHd = this.isSet("headers", "color") ? s.headerColor : (bg ? "" : s.headerColor);
+        const look = this.look();
+        const chosenHd = this.isSet("headers", "color") ? s.headerColor : look ? look.text : (bg ? "" : this.inkMain());
         const ink = hc.on ? hc.fg : readableInk(chosenHd, bg, s.labelContrast);
         const fsz = lvl === 1 ? clamp(s.headerFont, 7, 24) : clamp(s.headerFont - 2, 7, 22);
         // Partes en orden de importancia; si no caben, se quitan desde el final antes de cortar el nombre.
@@ -1296,7 +1331,7 @@ export class Visual implements IVisual {
         chain.forEach((n, i) => {
             const last = i === chain.length - 1;
             const label = (i ? "› " : "") + n.name;
-            const t = this.el("text", { x, y: 14, "font-size": fsz, fill: hc.on ? hc.fg : (last ? "#252423" : "#2B6CB0"), "font-weight": last ? 600 : 400,
+            const t = this.el("text", { x, y: 14, "font-size": fsz, fill: hc.on ? hc.fg : (last ? this.inkMain() : (this.look()?.plan ?? "#2B6CB0")), "font-weight": last ? 600 : 400,
                 class: last ? "" : "tctm-crumb", "data-crumb": n.key, tabindex: last ? "-1" : "0", role: last ? "text" : "link" }, g);
             t.textContent = this.fit(label, fsz, Math.max(30, W - x - 4));
             if (!last) {
@@ -1321,14 +1356,14 @@ export class Visual implements IVisual {
         const isChange = this.colorMode() === "change";
         const f = (v: number) => (isChange ? this.pct(v, 0) : this.shortFmt(v, this.colorFormat));
         const lab = (x: number, txt: string, anchor: string) => {
-            const t = this.el("text", { x, y: 24, "font-size": 9, fill: hc.on ? hc.fg : "#605E5C", "text-anchor": anchor }, g);
+            const t = this.el("text", { x, y: 24, "font-size": 9, fill: hc.on ? hc.fg : this.inkDim(), "text-anchor": anchor }, g);
             t.textContent = txt;
         };
         lab(x0, f(d.lo), "start");
         if (d.mid !== null) lab(x0 + bw * clamp((d.mid - d.lo) / ((d.hi - d.lo) || 1), 0, 1), f(d.mid), "middle");
         lab(x0 + bw, f(d.hi), "end");
         const name = isChange ? this.t("UI_ChangeName", "Change") + (s.cmpLabel.trim() ? " " + s.cmpLabel.trim() : "") : this.colorName;
-        const t = this.el("text", { x: x0 + bw + 10, y: 12, "font-size": 10, fill: hc.on ? hc.fg : "#605E5C" }, g);
+        const t = this.el("text", { x: x0 + bw + 10, y: 12, "font-size": 10, fill: hc.on ? hc.fg : this.inkDim() }, g);
         t.textContent = this.fit(name, 10, W - bw - 20);
         this.subSelectable(g, "colorScale", this.t("Obj_colorScale", "Color scale"), powerbi.visuals.SubSelectionStylesType.Text);
     }
@@ -1356,7 +1391,7 @@ export class Visual implements IVisual {
         this.noteEl.textContent = size === "s" && msgs.length ? "ⓘ " + msgs.length : msgs.join(" · ");
         this.noteEl.title = msgs.join("\n");
         const hc = this.hc();
-        this.noteEl.style.color = hc.on ? hc.fg : "#605E5C";
+        this.noteEl.style.color = hc.on ? hc.fg : this.inkDim();
     }
 
     private renderWatermark(W: number, H: number): void {
@@ -1943,9 +1978,8 @@ export class Visual implements IVisual {
 
         return { cards: [
             card("style", "Style template", [
-                dd("style", "template", "Template", s.template, [["clean", "Enum_tpl_clean", "Report theme"], ["classic", "Enum_tpl_classic", "Classic (Pro)"],
-                    ["minimal", "Enum_tpl_minimal", "Minimal (Pro)"], ["contrast", "Enum_tpl_contrast", "Contrast (Pro)"], ["compact", "Enum_tpl_compact", "Compact (Pro)"],
-                    ["ibcs", "Enum_tpl_ibcs", "IBCS style (Pro)"]]),
+                dd("style", "template", "Template", s.template, [["clean", "Enum_tpl_clean", "Report theme"],
+                    ...PRO_STYLES.map(k => [k, "Enum_tpl_" + k, k.charAt(0).toUpperCase() + k.slice(1) + " (Pro)"] as [string, string, string])]),
             ]),
             card("layout", "Layout", [
                 dd("layout", "sort", "Order tiles by", s.sort, [["value", "Enum_sort_value", "Value"], ["name", "Enum_sort_name", "Name"], ["data", "Enum_sort_data", "Model order"]]),

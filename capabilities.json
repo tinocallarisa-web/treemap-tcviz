@@ -183,29 +183,34 @@
                 "displayNameKey": "Enum_tpl_clean"
               },
               {
-                "value": "classic",
-                "displayName": "Classic (Pro)",
-                "displayNameKey": "Enum_tpl_classic"
+                "value": "boardroom",
+                "displayName": "Boardroom (Pro)",
+                "displayNameKey": "Enum_tpl_boardroom"
               },
               {
-                "value": "minimal",
-                "displayName": "Minimal (Pro)",
-                "displayNameKey": "Enum_tpl_minimal"
+                "value": "ledger",
+                "displayName": "Ledger (Pro)",
+                "displayNameKey": "Enum_tpl_ledger"
               },
               {
-                "value": "contrast",
-                "displayName": "Contrast (Pro)",
-                "displayNameKey": "Enum_tpl_contrast"
+                "value": "editorial",
+                "displayName": "Editorial (Pro)",
+                "displayNameKey": "Enum_tpl_editorial"
               },
               {
-                "value": "compact",
-                "displayName": "Compact (Pro)",
-                "displayNameKey": "Enum_tpl_compact"
+                "value": "signal",
+                "displayName": "Signal (Pro)",
+                "displayNameKey": "Enum_tpl_signal"
               },
               {
-                "value": "ibcs",
-                "displayName": "IBCS style (Pro)",
-                "displayNameKey": "Enum_tpl_ibcs"
+                "value": "aurora",
+                "displayName": "Aurora (Pro)",
+                "displayNameKey": "Enum_tpl_aurora"
+              },
+              {
+                "value": "terrace",
+                "displayName": "Terrace (Pro)",
+                "displayNameKey": "Enum_tpl_terrace"
               }
             ]
           }

@@ -22,9 +22,8 @@ ROLES = [
 def E(*items):
     return [{"value": v, "displayName": n, "displayNameKey": k} for v, k, n in items]
 
-TEMPLATES = E(("clean", "Enum_tpl_clean", "Report theme"), ("classic", "Enum_tpl_classic", "Classic (Pro)"),
-              ("minimal", "Enum_tpl_minimal", "Minimal (Pro)"), ("contrast", "Enum_tpl_contrast", "Contrast (Pro)"),
-              ("compact", "Enum_tpl_compact", "Compact (Pro)"), ("ibcs", "Enum_tpl_ibcs", "IBCS style (Pro)"))
+TEMPLATES = E(("clean", "Enum_tpl_clean", "Report theme"),
+              *[(k, "Enum_tpl_" + k, k.capitalize() + " (Pro)") for k in ("boardroom", "ledger", "editorial", "signal", "aurora", "terrace")])
 
 # (objeto, nombre, [(prop, nombre, tipo)])  tipo: bool | num | text | color | enum:[...] | fmt
 OBJECTS = [
