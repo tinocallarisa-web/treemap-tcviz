@@ -1523,7 +1523,10 @@ export class Visual implements IVisual {
         const w = document.createElement("div"); w.className = "tctm-wm-why";
         w.textContent = names.slice(0, 2).join(" · ") + (names.length > 2 ? " +" + (names.length - 2) : "");
         el.appendChild(t); el.appendChild(w);
-        el.style.fontSize = Math.max(14, Math.min(44, Math.min(W, H) / 7)) + "px";
+        // Proporcional al visual (un treemap suele ocupar media página): de 14 a 64 px; la línea de funciones nunca baja de 12 px.
+        const fs = Math.max(14, Math.min(64, W / 18, H / 7));
+        el.style.fontSize = fs + "px";
+        w.style.fontSize = Math.max(12, fs * 0.3) + "px";
     }
 
     /** Icono de aviso de la cabecera: filas que Power BI no ha entregado. */

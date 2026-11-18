@@ -44,13 +44,14 @@
     align-items: center;
     justify-content: center;
     pointer-events: none;
-    // Visible sobre la rejilla sin tapar las formas: color más opaco y halo claro.
-    color: rgba(43, 108, 176, 0.42);
+    // Un treemap llena todo el lienzo de teselas de tono medio: el azul translúcido del Marimekko se pierde.
+    // Banda clara semiopaca detrás del texto: se lee sobre cualquier tesela y solo tapa una franja central.
+    color: rgba(31, 78, 128, 0.9);
     font-weight: 800;
     text-align: center;
-    text-shadow: 0 0 6px rgba(255, 255, 255, 0.9), 0 0 2px rgba(255, 255, 255, 0.9);
-    .tctm-wm-title { text-transform: uppercase; letter-spacing: .08em; }
-    .tctm-wm-why { font-size: .4em; font-weight: 700; margin-top: .3em; color: rgba(31, 78, 128, 0.85); max-width: 80%; }
+    .tctm-wm-title, .tctm-wm-why { background: rgba(255, 255, 255, 0.55); border-radius: 6px; }
+    .tctm-wm-title { text-transform: uppercase; letter-spacing: .08em; padding: .08em .5em; }
+    .tctm-wm-why { font-weight: 700; margin-top: .3em; padding: .25em .8em; color: rgba(31, 78, 128, 0.95); max-width: 80%; }
 }
 
 // Pantalla de inicio: tres tamaños según el recuadro
