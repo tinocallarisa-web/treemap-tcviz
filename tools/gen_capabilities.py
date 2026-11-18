@@ -60,6 +60,7 @@ OBJECTS = [
         ("color", "Text color (empty = automatic)", "color"),
         ("decimals", "Decimals of the percent", "num"),
         ("bold", "Bold category", "bool"),
+        ("rail", "List what does not fit", "bool"),
     ]),
     ("headers", "Group headers", [
         ("show", "Show", "bool"),

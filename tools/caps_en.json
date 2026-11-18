@@ -54,6 +54,7 @@
   "Prop_labels_color": "Text color (empty = automatic)",
   "Prop_labels_decimals": "Decimals of the percent",
   "Prop_labels_bold": "Bold category",
+  "Prop_labels_rail": "List what does not fit",
   "Obj_headers": "Group headers",
   "Prop_headers_show": "Show",
   "Prop_headers_showTotal": "Total and percent",

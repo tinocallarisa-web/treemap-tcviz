@@ -36,6 +36,8 @@ const NOTIFY_GENERAL = 0;
 
 /** Small multiples sin licencia: los primeros paneles, con marca de agua. */
 const PREVIEW_PANELS = 4;
+/** Carril de lo que no cabe: líneas como máximo, alto del título y de cada línea. */
+const RAIL_MAX = 8, RAIL_TITLE_H = 18, RAIL_ITEM_H = 30;
 /** Una tesela por debajo de ~4×4 px no se puede leer ni pulsar: va a "Others". */
 const MIN_TILE_AREA = 16;
 
@@ -59,7 +61,7 @@ interface Settings {
     template: string;
     sort: string; percentOf: string; groupSmall: boolean; topN: number; othersLabel: string; othersColor: string;
     fill: string; opacity: number; borderColor: string; borderWidth: number; groupBorderColor: string; groupBorderWidth: number; groupGap: number;
-    labels: boolean; showValue: boolean; showPercent: boolean; labelFont: number; labelColor: string; labelDecimals: number; labelBold: boolean;
+    labels: boolean; showValue: boolean; showPercent: boolean; labelFont: number; labelColor: string; labelDecimals: number; labelBold: boolean; rail: boolean;
     headers: boolean; headerTotal: boolean; headerFont: number; headerColor: string; headerBg: string; headerBold: boolean;
     minColor: string; midColor: string; maxColor: string; midpoint: string; midValue: number; classes: number; legend: boolean;
     cmpShow: boolean; cmpLabel: string; posColor: string; negColor: string; colorByChange: boolean;
@@ -73,7 +75,7 @@ const DEFAULTS: Settings = {
     template: "clean",
     sort: "value", percentOf: "auto", groupSmall: true, topN: 0, othersLabel: "", othersColor: "#C8C6C4",
     fill: "", opacity: 100, borderColor: "#FFFFFF", borderWidth: 1, groupBorderColor: "#FFFFFF", groupBorderWidth: 2, groupGap: 3,
-    labels: true, showValue: true, showPercent: true, labelFont: 18, labelColor: "", labelDecimals: 0, labelBold: true,
+    labels: true, showValue: true, showPercent: true, labelFont: 18, labelColor: "", labelDecimals: 0, labelBold: true, rail: true,
     headers: true, headerTotal: true, headerFont: 11, headerColor: "#252423", headerBg: "", headerBold: true,
     minColor: "#C4314B", midColor: "#F3F2F1", maxColor: "#2B6CB0", midpoint: "auto", midValue: 0, classes: 0, legend: true,
     cmpShow: true, cmpLabel: "", posColor: "#107C10", negColor: "#C4314B", colorByChange: true,
@@ -122,7 +124,7 @@ function readSettings(objects: Objects): Settings {
         groupGap: pick("tiles", "groupGap", "groupGap"),
         labels: pick("labels", "show", "labels"), showValue: pick("labels", "showValue", "showValue"), showPercent: pick("labels", "showPercent", "showPercent"),
         labelFont: pick("labels", "fontSize", "labelFont"), labelColor: pick("labels", "color", "labelColor"),
-        labelDecimals: pick("labels", "decimals", "labelDecimals"), labelBold: pick("labels", "bold", "labelBold"),
+        labelDecimals: pick("labels", "decimals", "labelDecimals"), labelBold: pick("labels", "bold", "labelBold"), rail: pick("labels", "rail", "rail"),
         headers: pick("headers", "show", "headers"), headerTotal: pick("headers", "showTotal", "headerTotal"),
         headerFont: pick("headers", "fontSize", "headerFont"), headerColor: pick("headers", "color", "headerColor"),
         headerBg: pick("headers", "background", "headerBg"), headerBold: pick("headers", "bold", "headerBold"),
@@ -210,6 +212,8 @@ interface ProFeature { id: string; label: string; }
 interface Tile {
     key: string; ids: ISelectionId[]; members: Leaf[]; leaf?: Leaf; others: boolean;
     cx: number; cy: number; node: HierarchyRectangularNode<TNode>; base: number; baseName: string; panelTotal: number;
+    /** Cómo quedó la etiqueta: completa, con el nombre cortado o sin etiqueta. */
+    lab: "full" | "cut" | "none";
 }
 
 type RNode = HierarchyRectangularNode<TNode>;
@@ -259,6 +263,11 @@ export class Visual implements IVisual {
     private keyboardNav = false;
     /** Zoom al grupo: estado de vista. No filtra, no se persiste y no lo guarda un marcador. */
     private zoom: string | null = null;
+    /** Panel único dibujado: su grupo SVG, posición y tamaño, y el rectángulo de cada grupo (para animar el zoom). */
+    private panelG: SVGGElement | null = null;
+    private panelBox = { y: 0, w: 0, h: 0 };
+    private groupRects = new Map<string, { x0: number; y0: number; x1: number; y1: number }>();
+    private animFrame = 0;
     private colorDomain: { lo: number; hi: number; mid: number | null } | null = null;
     private fmtCache = new Map<string, (v: number) => string>();
     // Lazo
@@ -663,6 +672,7 @@ export class Visual implements IVisual {
     // ── Dibujo ────────────────────────────────────────────────────────────────
 
     private clearSvg(): void {
+        if (this.animFrame) { cancelAnimationFrame(this.animFrame); this.animFrame = 0; }
         while (this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
         this.lassoEl = null;
     }
@@ -779,6 +789,7 @@ export class Visual implements IVisual {
     private render(s: Settings, W: number, H: number): void {
         this.clearSvg();
         this.tiles.clear(); this.leafToTile.clear();
+        this.panelG = null;
         this.othersCount = 0;
         const hc = this.hc();
         const size = this.sizeClass(W, H);
@@ -807,8 +818,24 @@ export class Visual implements IVisual {
         if (crumbH) this.breadcrumb(s, W, hc);
 
         if (this.singlePanel) {
-            const g = this.el("g", { transform: `translate(0,${crumbH})` }, this.svg);
+            let g = this.el("g", { transform: `translate(0,${crumbH})` }, this.svg);
             this.drawPanel(g, trees[0], W, plotH, s, size, true);
+            // Carril de lo que no cabe (solo en tamaño grande): si alguna tesela se queda sin etiqueta o con el
+            // nombre cortado, se vuelve a dibujar más estrecho y las mayores se rotulan en un margen numerado.
+            const railW = clamp(Math.round(W * 0.2), 150, 220);
+            if (size === "l" && s.labels && s.rail && W - railW >= 360 && this.railCandidates(plotH).length) {
+                const redraw = (w: number) => {
+                    g.remove(); this.tiles.clear(); this.leafToTile.clear();
+                    g = this.el("g", { transform: `translate(0,${crumbH})` }, this.svg);
+                    this.drawPanel(g, trees[0], w, plotH, s, size, true);
+                };
+                redraw(W - railW - 8);
+                const items = this.railCandidates(plotH);
+                if (items.length) this.drawRail(items, W - railW, crumbH, railW, plotH, s, hc);
+                else redraw(W);
+            }
+            this.panelG = g;
+            this.panelBox = { y: crumbH, w: Number(g.getAttribute("data-w")) || W, h: plotH };
         } else {
             const totals = panels.map(p => this.leaves.filter(l => l.panel === p).reduce((t, l) => t + l.value, 0));
             const maxT = Math.max(...totals, 1);
@@ -832,6 +859,72 @@ export class Visual implements IVisual {
         }
         if (legendH) this.legend(s, W, H - noteH - legendH, legendH, hc);
         this.svg.setAttribute("aria-label", this.t("UI_AriaChart", "Treemap") + ": " + this.tiles.size + " " + this.t("UI_AriaTiles", "tiles"));
+    }
+
+    /** Teselas sin etiqueta o con el nombre cortado, de mayor a menor; tantas como quepan (máximo 8). */
+    private railCandidates(plotH: number): Tile[] {
+        const max = Math.min(RAIL_MAX, Math.floor((plotH - RAIL_TITLE_H) / RAIL_ITEM_H));
+        if (max < 1) return [];
+        return Array.from(this.tiles.values()).filter(t => t.lab !== "full")
+            .sort((a, b) => (b.node.data.value - a.node.data.value) || a.key.localeCompare(b.key)).slice(0, max);
+    }
+
+    /**
+     * El carril: cada tesela que no se puede rotular, numerada en el margen y con el mismo número sobre la tesela
+     * (si cabe). Pasar el ratón o el foco por una línea marca su tesela; clic o Enter la selecciona.
+     */
+    private drawRail(items: Tile[], x: number, y: number, w: number, h: number, s: Settings, hc: { on: boolean; fg: string; bg: string; sel: string }): void {
+        const fg = hc.on ? hc.fg : "#252423", dim = hc.on ? hc.fg : "#605E5C";
+        const badgeBg = hc.on ? hc.fg : "#252423", badgeFg = hc.on ? hc.bg : "#FFFFFF";
+        const g = this.el("g", { class: "tctm-rail", transform: `translate(${x},${y})`, role: "list", "aria-label": this.t("UI_RailTitle", "Too small to label") }, this.svg);
+        const title = this.el("text", { x: 0, y: 11, "font-size": 10, "font-weight": 600, fill: dim }, g);
+        title.textContent = this.fit(this.t("UI_RailTitle", "Too small to label"), 10, w, true);
+        const tilesLayer = this.svg.querySelector<SVGGElement>(".tctm-groups") || this.svg;
+        const hotLayer = this.el("g", { class: "tctm-rail-hot", "pointer-events": "none" }, tilesLayer.parentNode as SVGGElement || this.svg);
+        const badge = (parent: SVGGElement, cx: number, cy: number, r: number, num: number) => {
+            this.el("circle", { cx, cy, r, fill: badgeBg, stroke: hc.on ? hc.bg : "#FFFFFF", "stroke-width": 1 }, parent);
+            const t = this.el("text", { x: cx, y: cy + r * 0.38, "font-size": Math.round(r * 1.1), "font-weight": 600, fill: badgeFg, "text-anchor": "middle" }, parent);
+            t.textContent = String(num);
+        };
+        const hot = (t: Tile | null) => {
+            while (hotLayer.firstChild) hotLayer.removeChild(hotLayer.firstChild);
+            if (!t) return;
+            const n = t.node;
+            this.el("rect", { x: n.x0 - 1, y: n.y0 - 1, width: n.x1 - n.x0 + 2, height: n.y1 - n.y0 + 2, fill: "none",
+                stroke: hc.on ? hc.sel : (s.focusColor || "#1F4E80"), "stroke-width": 2.5 }, hotLayer);
+        };
+        items.forEach((t, i) => {
+            const n = t.node, num = i + 1;
+            // Número sobre la tesela, si cabe un círculo legible.
+            const tw = n.x1 - n.x0, th = n.y1 - n.y0;
+            const tileG = this.svg.querySelector<SVGGElement>(`g[data-pt="${CSS.escape(t.key)}"]`);
+            if (tileG && tw >= 12 && th >= 12) badge(tileG, n.x0 + Math.min(8, tw / 2), n.y0 + Math.min(8, th / 2), Math.min(6, Math.min(tw, th) / 2 - 1), num);
+            const iy = RAIL_TITLE_H + i * RAIL_ITEM_H;
+            const it = this.el("g", { class: "tctm-rail-it", "data-rail": t.key, role: "listitem", tabindex: "-1" }, g);
+            this.el("rect", { x: 0, y: iy, width: w, height: RAIL_ITEM_H - 2, fill: "transparent" }, it);
+            badge(it, 8, iy + 10, 7, num);
+            const nm = t.others ? n.data.name + " (" + t.members.length + ")" : n.data.name;
+            const a = this.el("text", { x: 20, y: iy + 13, "font-size": 11, "font-weight": 600, fill: fg }, it);
+            a.textContent = this.fit(nm, 11, w - 22, true) || nm.slice(0, 3) + "…";
+            const share = t.base > 0 ? n.data.value / t.base : 0;
+            const parent = n.parent && n.parent.data.key !== "root" ? n.parent.data.name : "";
+            const fmt = t.others ? this.valueFormat : (t.leaf?.fmt || this.valueFormat);
+            const det = [this.shortFmt(n.data.value, fmt), this.pct(share, clamp(Math.round(s.labelDecimals), 0, 4)), parent].filter(Boolean).join(" · ");
+            const b = this.el("text", { x: 20, y: iy + 25, "font-size": 10, fill: dim }, it);
+            b.textContent = this.fit(det, 10, w - 22) || det;
+            it.setAttribute("aria-label", num + ". " + nm + ", " + this.fmt(n.data.value, fmt) + ", " + this.pct(share) + " " + this.t("UI_Of", "of") + " " + t.baseName + (parent ? ", " + parent : ""));
+            it.addEventListener("mouseenter", () => hot(t));
+            it.addEventListener("mouseleave", () => { hot(null); this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }); });
+            it.addEventListener("mousemove", (e) => this.showTooltip(t.key, e.clientX, e.clientY));
+            it.addEventListener("focus", () => hot(t));
+            it.addEventListener("blur", () => hot(null));
+            it.addEventListener("click", (e) => {
+                if (this.formatMode || this.suppressClick) return;
+                e.stopPropagation(); this.keyboardNav = false;
+                this.selectKeys([t.key], e.ctrlKey || e.metaKey);
+            });
+            it.addEventListener("keydown", (e: KeyboardEvent) => this.keyNav(e, it, () => this.selectKeys([t.key], e.ctrlKey || e.metaKey)));
+        });
     }
 
     private patterns(defs: SVGDefsElement, s: Settings, hc: boolean): void {
@@ -878,6 +971,11 @@ export class Visual implements IVisual {
             .paddingBottom((n: RNode) => bwOf(n))
             .paddingLeft((n: RNode) => bwOf(n));
         const r = layout(h);
+        g.setAttribute("data-w", String(W));
+        if (interactive) {
+            this.groupRects.clear();
+            r.descendants().forEach((n: RNode) => { if (n.children) this.groupRects.set(n.data.key, { x0: n.x0, y0: n.y0, x1: n.x1, y1: n.y1 }); });
+        }
         const panelTotal = full.value;
         const topColors = new Map<string, string>();
         (full.children || []).forEach((c, i) => topColors.set(c.key, this.groupColor(c.name, i, s)));
@@ -949,7 +1047,7 @@ export class Visual implements IVisual {
         const valueTxt = this.shortFmt(d.value, fmt);
         const pctTxt = this.pct(share, clamp(Math.round(s.labelDecimals), 0, 4));
         // Etiqueta
-        if (s.labels && w >= 16 && h >= 12) this.label(g, n, s, hc, fill, valueTxt, pctTxt, members, others);
+        const lab = s.labels && w >= 16 && h >= 12 ? this.label(g, n, s, hc, fill, valueTxt, pctTxt, members, others) : "none";
         // aria
         const path = others ? [n.parent?.data.name, d.name] : [...(leaf.detail !== null ? leaf.groups : leaf.groups.slice(0, -1)).slice().reverse()];
         const aria = [d.name, ...path.filter(x => x && x !== d.name).slice(0, 1), this.fmt(d.value, fmt), pctTxt + " " + this.t("UI_Of", "of") + " " + pb.name];
@@ -957,7 +1055,7 @@ export class Visual implements IVisual {
         g.setAttribute("aria-label", aria.join(", "));
         const ids: ISelectionId[] = [];
         members.forEach(m => ids.push(...m.ids));
-        this.tiles.set(key, { key, ids, members, leaf, others, cx: (n.x0 + n.x1) / 2, cy: (n.y0 + n.y1) / 2, node: n, base: pb.base, baseName: pb.name, panelTotal });
+        this.tiles.set(key, { key, ids, members, leaf, others, cx: (n.x0 + n.x1) / 2, cy: (n.y0 + n.y1) / 2, node: n, base: pb.base, baseName: pb.name, panelTotal, lab });
         members.forEach(m => this.leafToTile.set(m.key, key));
         if (interactive || !this.singlePanel) this.wire(g, key);
     }
@@ -966,7 +1064,7 @@ export class Visual implements IVisual {
      * Reglas de cabida, en orden: todas las líneas · valor y % juntos · sin % · sin valor · categoría con elipsis
      * (al menos 4 caracteres) · solo borde. Nunca por debajo del tamaño mínimo de texto.
      */
-    private label(g: SVGGElement, n: RNode, s: Settings, hc: { on: boolean; fg: string }, fill: string, valueTxt: string, pctTxt: string, members: Leaf[], others: boolean): void {
+    private label(g: SVGGElement, n: RNode, s: Settings, hc: { on: boolean; fg: string }, fill: string, valueTxt: string, pctTxt: string, members: Leaf[], others: boolean): "full" | "cut" | "none" {
         const w = n.x1 - n.x0, h = n.y1 - n.y0;
         const pad = 4;
         const minT = clamp(s.minText, 6, 20);
@@ -1025,7 +1123,7 @@ export class Visual implements IVisual {
                 lines = tryLines(size, { val: true, pct: true, split: false }) || tryLines(size, { val: true, pct: false, split: false }) || tryLines(size, { val: false, pct: false, split: false });
             }
         }
-        if (!lines) return;
+        if (!lines) return "none";
         const txt = this.el("text", { x: n.x0 + pad, y: n.y0 + pad, fill: ink, class: "tctm-lbl", "pointer-events": "none" }, g);
         let y = n.y0 + pad;
         lines.forEach(l => {
@@ -1037,6 +1135,7 @@ export class Visual implements IVisual {
             y += l.size * 0.2;
         });
         this.subSelectable(txt, "labels", this.t("Obj_labels", "Tile labels"), powerbi.visuals.SubSelectionStylesType.Text);
+        return lines[0].t === name ? "full" : "cut";
     }
 
     private changeText(value: number, cmp: number | null): string {
@@ -1135,11 +1234,50 @@ export class Visual implements IVisual {
     }
 
     private zoomTo(key: string | null): void {
+        const prev = this.zoom;
+        const before = { ...this.panelBox };
+        const fromRect = key ? this.groupRects.get(key) : undefined;
         this.zoom = key;
         this.focusKey = "";
         this.host.tooltipService.hide({ immediately: true, isTouchEvent: false });
         // Repintado propio, sin update(): un render de Power BI = un par de eventos (rechazo 1:1).
         this.draw();
+        this.animateZoom(prev, key, before, fromRect);
+    }
+
+    /**
+     * Zoom animado (250 ms). Al entrar, la vista nueva crece desde el rectángulo del grupo; al salir, el grupo que se
+     * dejaba encoge hasta su sitio. Sin animación con "Reduce motion" o con la preferencia del sistema. Solo se usa
+     * en el zoom propio, que no pasa por update(): no toca los eventos de render.
+     */
+    private animateZoom(prev: string | null, next: string | null, before: { y: number; w: number; h: number },
+        fromRect?: { x0: number; y0: number; x1: number; y1: number }): void {
+        const g = this.panelG, box = this.panelBox;
+        if (!g || !this.singlePanel || this.s.reduceMotion || this.hc().on) return;
+        try { if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return; } catch { /* sin matchMedia */ }
+        let tx: number, ty: number, sx: number, sy: number;
+        if (next && fromRect && box.w > 0 && box.h > 0) {
+            // Entrar: el panel completo empieza dentro del rectángulo que ocupaba el grupo.
+            tx = fromRect.x0; ty = before.y + fromRect.y0;
+            sx = (fromRect.x1 - fromRect.x0) / box.w; sy = (fromRect.y1 - fromRect.y0) / box.h;
+        } else if (prev && !next || (prev && next && prev !== next)) {
+            // Salir: el grupo que estaba abierto empieza ocupando todo el panel.
+            const r = this.groupRects.get(prev);
+            if (!r || r.x1 - r.x0 < 1 || r.y1 - r.y0 < 1) return;
+            sx = before.w / (r.x1 - r.x0); sy = before.h / (r.y1 - r.y0);
+            tx = -r.x0 * sx; ty = before.y - r.y0 * sy;
+        } else return;
+        const t0 = performance.now(), dur = 250;
+        const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+        const step = (now: number) => {
+            const t = Math.min(1, (now - t0) / dur), k = ease(t);
+            const cx = tx + (0 - tx) * k, cy = ty + (box.y - ty) * k;
+            const csx = sx + (1 - sx) * k, csy = sy + (1 - sy) * k;
+            g.setAttribute("transform", t < 1 ? `translate(${cx},${cy}) scale(${csx},${csy})` : `translate(0,${box.y})`);
+            g.setAttribute("opacity", t < 1 ? String(0.55 + 0.45 * k) : "1");
+            this.animFrame = t < 1 ? requestAnimationFrame(step) : 0;
+        };
+        this.animFrame = requestAnimationFrame(step);
     }
 
     private breadcrumb(s: Settings, W: number, hc: { on: boolean; fg: string }): void {
@@ -1285,12 +1423,12 @@ export class Visual implements IVisual {
     /** Una parada de Tab; flechas entre teselas y cabeceras; Enter actúa; Esc sube un nivel o limpia. */
     private keyNav(e: KeyboardEvent, g: SVGGElement, act: () => void): void {
         this.keyboardNav = true;
-        const all = Array.from(this.svg.querySelectorAll<SVGGElement>("g[data-hd],g[data-pt]"));
+        const all = Array.from(this.svg.querySelectorAll<SVGGElement>("g[data-hd],g[data-pt],g[data-rail]"));
         const i = all.indexOf(g);
         const go = (j: number) => {
             const k = (j + all.length) % all.length;
             all.forEach((x, m) => x.setAttribute("tabindex", m === k ? "0" : "-1"));
-            this.focusKey = all[k]?.getAttribute("data-pt") || all[k]?.getAttribute("data-hd") || "";
+            this.focusKey = this.navKey(all[k]);
             all[k]?.focus();
         };
         let handled = true;
@@ -1313,6 +1451,13 @@ export class Visual implements IVisual {
             default: handled = false;
         }
         if (handled) { e.preventDefault(); e.stopPropagation(); }
+    }
+
+    /** Clave de una parada de teclado; las del carril llevan prefijo para no confundirse con su tesela. */
+    private navKey(g: Element | undefined): string {
+        if (!g) return "";
+        const r = g.getAttribute("data-rail");
+        return r ? "rail:" + r : (g.getAttribute("data-pt") || g.getAttribute("data-hd") || "");
     }
 
     private zoomUp(): void {
@@ -1382,7 +1527,7 @@ export class Visual implements IVisual {
 
     private lassoStart(e: PointerEvent): void {
         if (e.button !== 0 || this.formatMode || !this.canInteract || !this.singlePanel || !this.hasData) return;
-        if ((e.target as Element).closest?.("[data-hd],[data-crumb]")) return;
+        if ((e.target as Element).closest?.("[data-hd],[data-crumb],[data-rail]")) return;
         const [x, y] = this.svgPoint(e);
         this.drag = { x0: x, y0: y, x1: x, y1: y, on: false, add: e.shiftKey, id: e.pointerId };
     }
@@ -1497,15 +1642,15 @@ export class Visual implements IVisual {
         const focus = hc.on ? hc.sel : (this.s.focusColor || "#1F4E80");
         this.root.style.setProperty("--tctm-focus", focus);
         this.root.style.setProperty("--tctm-focus-w", clamp(this.s.focusWidth, 1, 6) + "px");
-        this.svg.querySelectorAll<SVGGElement>("g[data-pt]").forEach(g => {
-            const key = g.getAttribute("data-pt") || "";
+        this.svg.querySelectorAll<SVGGElement>("g[data-pt],g[data-rail]").forEach(g => {
+            const key = g.getAttribute("data-pt") || g.getAttribute("data-rail") || "";
             const on = !has || elegidos.has(key);
             g.setAttribute("opacity", on ? "1" : "0.35");
             g.setAttribute("aria-selected", has && on ? "true" : "false");
         });
-        const all = this.svg.querySelectorAll<SVGGElement>("g[data-hd],g[data-pt]");
+        const all = this.svg.querySelectorAll<SVGGElement>("g[data-hd],g[data-pt],g[data-rail]");
         if (all.length && !this.svg.querySelector("g[tabindex='0']")) {
-            const f = Array.from(all).find(g => (g.getAttribute("data-pt") || g.getAttribute("data-hd")) === this.focusKey) || all[0];
+            const f = Array.from(all).find(g => this.navKey(g) === this.focusKey) || all[0];
             f.setAttribute("tabindex", "0");
         }
         if (this.keyboardNav) this.svg.querySelector<SVGGElement>("g[tabindex='0']")?.focus();
@@ -1827,6 +1972,7 @@ export class Visual implements IVisual {
                 col("labels", "color", "Text color (empty = automatic)", s.labelColor),
                 num("labels", "decimals", "Decimals of the percent", s.labelDecimals),
                 tog("labels", "bold", "Bold category", s.labelBold),
+                tog("labels", "rail", "List what does not fit", s.rail),
             ]),
             card("headers", "Group headers", [
                 tog("headers", "show", "Show", s.headers),

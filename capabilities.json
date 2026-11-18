@@ -419,6 +419,13 @@
           "type": {
             "bool": true
           }
+        },
+        "rail": {
+          "displayName": "List what does not fit",
+          "displayNameKey": "Prop_labels_rail",
+          "type": {
+            "bool": true
+          }
         }
       }
     },
