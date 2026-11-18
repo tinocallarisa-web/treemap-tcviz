@@ -44,7 +44,7 @@ WHAT IT DOES
 ✅ Small items grouped into an honest Others, or Top N per group
 ✅ A side list names the large tiles that are too narrow for a label
 ✅ Click a group header to zoom in; lasso to select several tiles; drilldown on Details
-✅ Negative and blank values are never hidden in silence: they are counted under the chart
+✅ Negative, zero and blank values are never hidden in silence: they are counted under the chart
 ✅ The measure's number format, dynamic format strings included; twelve languages
 ✅ Click to filter, highlight, bookmarks, keyboard navigation, high contrast, patterns and reduce motion
 ✅ No network requests: everything is computed inside your report
@@ -60,7 +60,7 @@ PRO — read what changed:
 • Comparison: the change against the prior period or the target on every tile, and tiles coloured by the change
 • Colour by measure: every tile on a scale with a legend (margin, growth, rating)
 • Label values: up to three more measures inside the tile label
-• Small multiples on a shared scale
+• Small multiples: one treemap per area or year
 • Six style templates
 
 Turn on a Pro feature while editing without a licence and it is drawn working on your own data, under a "Pro preview" watermark.

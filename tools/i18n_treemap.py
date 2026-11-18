@@ -76,10 +76,10 @@ TM = {
     "前期または目標の同じメジャー。各タイルに変化率が表示されます。",
     "上一期间或目标的同一度量值：变化显示在每个图块上。",
     "이전 기간 또는 목표의 같은 측정값으로, 각 타일에 변화가 표시됩니다."],
-"One treemap per value, on a shared scale.": [
-    "Un treemap por valor, con la misma escala.", "Um treemap por valor, na mesma escala.", "Un treemap par valeur, sur une échelle commune.",
-    "Eine Treemap pro Wert, mit gemeinsamer Skala.", "Una treemap per valore, su scala comune.", "Eén treemap per waarde, met dezelfde schaal.",
-    "Jedna mapa drzewa na wartość, ze wspólną skalą.", "値ごとに 1 つのツリーマップ (共通スケール)。", "每个值一个树状图，使用相同刻度。", "값마다 트리맵 하나, 같은 눈금."],
+"One treemap per value; panels the same size or proportional to the total.": [
+    "Un treemap por valor; paneles del mismo tamaño o proporcionales al total.", "Um treemap por valor; painéis do mesmo tamanho ou proporcionais ao total.", "Un treemap par valeur ; panneaux de même taille ou proportionnels au total.",
+    "Eine Treemap pro Wert; Felder gleich groß oder proportional zur Summe.", "Una treemap per valore; pannelli della stessa dimensione o proporzionali al totale.", "Eén treemap per waarde; panelen even groot of evenredig met het totaal.",
+    "Jedna mapa drzewa na wartość; panele tej samej wielkości lub proporcjonalne do sumy.", "値ごとに 1 つのツリーマップ。パネルは同じサイズか合計に比例。", "每个值一个树状图；面板大小相同或与合计成比例。", "값마다 트리맵 하나. 패널은 같은 크기 또는 합계에 비례."],
 # tarjetas
 "General": ["General", "Geral", "Général", "Allgemein", "Generale", "Algemeen", "Ogólne", "全般", "常规", "일반"],
 "Tiles": ["Rectángulos", "Retângulos", "Rectangles", "Kacheln", "Rettangoli", "Tegels", "Prostokąty", "タイル", "图块", "타일"],
@@ -172,6 +172,8 @@ TM = {
     "負の値の 1 項目は表示されません ({1})。パーセントは正の合計を使います。",
     "1 个负值项未显示 ({1})。百分比使用正值合计。",
     "음수 값 항목 1개는 표시되지 않음({1}). 백분율은 양수 합계를 사용합니다."],
+"1 item with a zero or blank value not shown": ["1 elemento con valor cero o vacío no se muestra", "1 item com valor zero ou em branco não é mostrado", "1 élément à valeur nulle ou vide n’est pas affiché", "1 Element mit Wert null oder leer wird nicht angezeigt", "1 elemento con valore zero o vuoto non è mostrato", "1 item met een nul- of lege waarde wordt niet getoond", "1 element z wartością zero lub pustą nie jest pokazany", "値が 0 または空白の 1 項目は表示されません", "1 个零值或空白项未显示", "값이 0이거나 비어 있는 항목 1개는 표시되지 않음"],
+"{0} items with zero or blank values not shown": ["{0} elementos con valor cero o vacío no se muestran", "{0} itens com valor zero ou em branco não são mostrados", "{0} éléments à valeur nulle ou vide ne sont pas affichés", "{0} Elemente mit Wert null oder leer werden nicht angezeigt", "{0} elementi con valore zero o vuoto non sono mostrati", "{0} items met een nul- of lege waarde worden niet getoond", "{0} elementów z wartością zero lub pustą nie jest pokazanych", "値が 0 または空白の {0} 項目は表示されません", "{0} 个零值或空白项未显示", "값이 0이거나 비어 있는 항목 {0}개는 표시되지 않음"],
 "1 item grouped into Others": ["1 elemento agrupado en Otros", "1 item agrupado em Outros", "1 élément regroupé dans Autres", "1 Element unter Sonstige zusammengefasst", "1 elemento raggruppato in Altri", "1 item gegroepeerd in Overige", "1 element zgrupowano w Inne", "1 項目を「その他」にまとめました", "1 项已归入“其他”", "항목 1개를 기타로 묶음"],
 "1 item only in the comparison period ({1})": ["1 elemento solo en el periodo de comparación ({1})", "1 item só no período de comparação ({1})", "1 élément uniquement dans la période de comparaison ({1})", "1 Element nur im Vergleichszeitraum ({1})", "1 elemento solo nel periodo di confronto ({1})", "1 item alleen in de vergelijkingsperiode ({1})", "1 element tylko w okresie porównania ({1})", "比較期間にのみある 1 項目 ({1})", "仅在比较期间中的 1 项 ({1})", "비교 기간에만 있는 항목 1개({1})"],
 "{0} items grouped into Others": ["{0} elementos agrupados en Otros", "{0} itens agrupados em Outros", "{0} éléments regroupés dans Autres", "{0} Elemente unter Sonstige zusammengefasst", "{0} elementi raggruppati in Altri", "{0} items gegroepeerd in Overige", "{0} elementów zgrupowano w Inne", "{0} 項目を「その他」にまとめました", "{0} 项已归入“其他”", "항목 {0}개를 기타로 묶음"],

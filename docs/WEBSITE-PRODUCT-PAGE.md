@@ -37,9 +37,9 @@ screenshot and infographic with `node scripts/screenshots.js`, the guide is gene
       { id: "F02", name: "Labels that fit", desc: "Category, value and percent of the parent group or the total, each written only when it fits.", free: true, pro: true },
       { id: "F03", name: "Honest Others", desc: "Tiles too small to read are grouped and counted; click Others to open it. Top N per group.", free: true, pro: true },
       { id: "F04", name: "What does not fit", desc: "Large tiles too narrow for a label are numbered and named in a side list.", free: true, pro: true },
-      { id: "F05", name: "Nothing hidden", desc: "Negative, zero and blank values counted in a note with their sum; truncated rows said in the chart.", free: true, pro: true },
+      { id: "F05", name: "Nothing hidden", desc: "Negative, zero and blank values counted in a note, negatives with their sum; truncated rows said in the chart.", free: true, pro: true },
       { id: "F06", name: "Zoom and lasso", desc: "Click a header to zoom into the group; drag a lasso to select several tiles; drilldown on Details.", free: true, pro: true },
-      { id: "F07", name: "Conditional formatting (fx)", desc: "fx on the colour of each group; on each detail tile in Pro.", free: true, pro: true },
+      { id: "F07", name: "Conditional formatting (fx)", desc: "fx on the tile colour when each tile is a group; on each detail tile in Pro.", free: true, pro: true },
       { id: "F08", name: "Native interactions", desc: "Cross-filtering, highlight, bookmarks, context menu, keyboard, high contrast, patterns, reduce motion.", free: true, pro: true },
       { id: "F09", name: "Number format and 12 languages", desc: "The number format of the measure, dynamic format strings included; Format pane and texts in 12 languages.", free: true, pro: true },
       { id: "F10", name: "Change vs last year", desc: "The change against the prior period or the target on every tile and header; tiles coloured by the change.", free: false, pro: true },
@@ -65,7 +65,7 @@ screenshot and infographic with `node scripts/screenshots.js`, the guide is gene
       "With Pro, add last year to Comparison and the margin to Color by measure"
     ],
     freemium: {
-      free: "A complete treemap: one or two levels of framed groups with totals and percent, labels that fit, an honest Others you can open, Top N, the side list of what does not fit, negatives counted, zoom to a group, lasso, drilldown, conditional formatting (fx) on group colours, Report theme style, filtering, highlight, bookmarks, keyboard, high contrast and 12 languages.",
+      free: "A complete treemap: one or two levels of framed groups with totals and percent, labels that fit, an honest Others you can open, Top N, the side list of what does not fit, negatives counted, zoom to a group, lasso, drilldown, conditional formatting (fx) when each tile is a group, a legend of the group colours, Report theme style, filtering, highlight, bookmarks, keyboard, high contrast and 12 languages.",
       pro: [
         "Change vs last year on every tile",
         "Tiles coloured by the change",
@@ -81,7 +81,8 @@ screenshot and infographic with `node scripts/screenshots.js`, the guide is gene
       { group: "Layout", items: "Order by value, name or model; percent of parent or total; Others and Top N" },
       { group: "Tiles", items: "Colour with fx, opacity, tile and group borders, space between groups" },
       { group: "Labels and headers", items: "Value, percent, text size, automatic contrast, decimals, side list; header total, colours" },
-      { group: "Color scale and legend (Pro)", items: "Low, middle and high colours, middle point, classes; legend position and title" },
+      { group: "Legend", items: "Group colours (free) or the colour scale (Pro); position, title, text size" },
+      { group: "Color scale (Pro)", items: "Low, middle and high colours, middle point, classes" },
       { group: "Comparison (Pro)", items: "Show the change, comparison name, increase and decrease colours, colour by the change" },
       { group: "Small multiples (Pro)", items: "Columns, panel size, total in the title, gap, title size and colour" },
       { group: "Accessibility", items: "High contrast, focus, patterns, minimum text size, reduce motion" }

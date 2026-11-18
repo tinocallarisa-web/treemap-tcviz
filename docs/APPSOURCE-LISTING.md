@@ -50,9 +50,9 @@ READ THE MIX
 
 • One or two levels of framed groups, each header with its total and its percent
 • Tile labels with category, value and percent of the parent group or of the grand total
-• Small items grouped into an honest Others you can open with a click; Top N per group
+• Small items grouped into an honest Others you open with a click; Top N per group
 • A side list that names the large tiles too narrow for a label
-• Negative, zero and blank values counted in a note with their sum, never hidden in silence
+• Negative, zero and blank values counted in a note under the chart, negatives with their sum
 • Click a group header to zoom in; lasso to select several tiles; drilldown on Details
 
 PRO
@@ -65,11 +65,11 @@ PRO
 
 FREE AND PRO
 
-The free version is a complete, correct treemap: groups, headers, percentages, Others, the side list, zoom, lasso and conditional formatting (fx) on the colour of each group. Pro adds the reading of what changed and why. Turn on a Pro capability while editing without a licence and it is drawn working, on your own data, under a "Pro preview" watermark that names it; reading view shows the free result.
+The free version is a complete treemap: groups, headers, percentages, Others, the side list, zoom, lasso, a legend of the group colours and conditional formatting (fx) on the tiles when each tile is a group. Pro adds the reading of what changed and why. Turn on a Pro capability while editing without a licence and it is drawn working, on your own data, under a "Pro preview" watermark that names it; reading view shows the free result.
 
 WORKS LIKE A NATIVE VISUAL
 
-• Click a tile to filter the page; Ctrl+click for several; highlight from other visuals; bookmarks restore the selection
+• Click a tile to filter the page; Ctrl+click for several; highlight from other visuals; bookmarks restore the selection; report page tooltips
 • Power BI context menu, keyboard navigation, screen-reader descriptions, high contrast, patterns and reduce motion
 • The number format of the measure, dynamic format strings included; Format pane and texts in 12 languages
 • Report theme style, format on the canvas, a setup guide and a start screen; layouts for large, medium and small visuals
@@ -112,7 +112,7 @@ Support: support@tcviz.com
 | Privacy | https://tinocallarisa-web.github.io/treemap-tcviz/privacy.html |
 | Terms (EULA) | https://tinocallarisa-web.github.io/treemap-tcviz/terms.html |
 | Logo | `assets/logo_300x300.png` |
-| Screenshots | `assets/Screenshot_1.png` … `Screenshot_4.png` (1366x768) |
+| Screenshots | `assets/Screenshot_1.png` … `Screenshot_5.png` (1366x768) |
 | Infographics | `assets/infographic.png`, `assets/infographic-pro.png` |
 | Certification notes | `docs/CERTIFICATION-NOTES-SHORT.txt` |
 | Sample .pbix | built with the **production** package only, with this visual only, no `_test` |

@@ -12,7 +12,7 @@
   "Role_comparison": "Comparison (Pro)",
   "Role_comparison_Desc": "The same measure for the prior period or the target: the change goes on every tile.",
   "Role_panel": "Small multiples (Pro)",
-  "Role_panel_Desc": "One treemap per value, on a shared scale.",
+  "Role_panel_Desc": "One treemap per value; panels the same size or proportional to the total.",
   "Role_tooltips": "Tooltips",
   "Role_tooltips_Desc": "Extra values in the tooltip, up to 10.",
   "Obj_general": "General",

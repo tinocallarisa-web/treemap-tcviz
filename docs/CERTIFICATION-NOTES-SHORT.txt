@@ -14,8 +14,8 @@ WHAT TO CHECK
 1. Empty visual: start screen; resize it (three layouts).
 2. Sample report: Group = Channel, Subchannel; Details = Brand; Value = Net sales.
 Headers with total and percent, Others, the numbered side list of tiles too narrow to label.
-3. Pro: Comparison = Net sales PY (change on every tile); Format > Comparison > Color tiles
-by the change; Color by measure = Gross margin %; Label values = Litres; Small multiples = Area.
+3. Pro: Comparison = Net sales PY (change on every tile, tiles coloured by it; Format > Comparison).
+Color by measure = Gross margin % (takes precedence); Label values = Litres; Small multiples = Area.
 4. Click a tile: other visuals filter by it (every identity of the tile; Others carries all
 its items). Ctrl+click adds; drag a lasso on the chart. Click a group header to zoom in;
 Esc goes back. Bookmarks restore the selection.

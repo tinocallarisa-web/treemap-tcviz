@@ -1320,8 +1320,8 @@ export class Visual implements IVisual {
         g.setAttribute("aria-label", n.data.name + ", " + this.fmt(n.data.value, this.valueFormat) + (pb.base > 0 ? ", " + this.pct(n.data.value / pb.base) + " " + this.t("UI_Of", "of") + " " + pb.name : "")
             + (interactive ? ". " + this.t("UI_ZoomHint", "Enter to zoom in") : ""));
         if (interactive && this.singlePanel) {
-            g.addEventListener("click", (e) => { if (this.formatMode || this.suppressClick) return; e.stopPropagation(); this.zoomTo(n.data.key); });
-            g.addEventListener("keydown", (e: KeyboardEvent) => this.keyNav(e, g, () => this.zoomTo(n.data.key)));
+            g.addEventListener("click", (e) => { if (this.formatMode || this.suppressClick || !this.canInteract) return; e.stopPropagation(); this.zoomTo(n.data.key); });
+            g.addEventListener("keydown", (e: KeyboardEvent) => this.keyNav(e, g, () => { if (this.canInteract) this.zoomTo(n.data.key); }));
             g.addEventListener("mousemove", (e) => this.groupTooltip(n, pb, e.clientX, e.clientY, weighted));
             g.addEventListener("mouseleave", () => this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }));
         }
@@ -1394,7 +1394,7 @@ export class Visual implements IVisual {
                 class: last ? "" : "tctm-crumb", "data-crumb": n.key, tabindex: last ? "-1" : "0", role: last ? "text" : "link" }, g);
             t.textContent = this.fit(label, fsz, Math.max(30, W - x - 4));
             if (!last) {
-                const go = (e: Event) => { e.preventDefault(); e.stopPropagation(); this.zoomTo(n.key === "root" ? null : n.key); };
+                const go = (e: Event) => { e.preventDefault(); e.stopPropagation(); if (this.canInteract) this.zoomTo(n.key === "root" ? null : n.key); };
                 t.addEventListener("click", go);
                 t.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") go(e); });
             }
@@ -1486,6 +1486,8 @@ export class Visual implements IVisual {
             ? this.t("UI_Negatives1", "1 item with a negative value not shown ({1}). Percentages use the positive total.")
             : this.t("UI_Negatives", "{0} items with negative values not shown ({1}). Percentages use the positive total."))
             .replace("{0}", String(this.negCount)).replace("{1}", this.shortFmt(this.negSum, this.valueFormat)));
+        if (this.blankCount) msgs.push((this.blankCount === 1 ? this.t("UI_Blanks1", "1 item with a zero or blank value not shown")
+            : this.t("UI_Blanks", "{0} items with zero or blank values not shown")).replace("{0}", String(this.blankCount)));
         if (this.othersCount) msgs.push((this.othersCount === 1 ? this.t("UI_OthersCount1", "1 item grouped into Others")
             : this.t("UI_OthersCount", "{0} items grouped into Others")).replace("{0}", String(this.othersCount)));
         if (this.proActive && this.hasComparison && s.cmpShow && this.onlyCmpCount)
@@ -1544,7 +1546,7 @@ export class Visual implements IVisual {
             this.keyboardNav = false;
             const tile = this.tiles.get(key);
             // "Others" se abre con un clic (zoom a su grupo, donde sus miembros tienen sitio); Ctrl+clic lo selecciona.
-            if (tile?.others && !(e.ctrlKey || e.metaKey) && this.singlePanel && this.canOpenOthers(tile)) { this.openOthers(tile); return; }
+            if (tile?.others && !(e.ctrlKey || e.metaKey) && this.singlePanel && this.canInteract && this.canOpenOthers(tile)) { this.openOthers(tile); return; }
             this.selectKeys([key], e.ctrlKey || e.metaKey);
         });
         g.addEventListener("contextmenu", (e) => {
@@ -1939,7 +1941,7 @@ export class Visual implements IVisual {
                 const chip = mk("button", "tctm-g-tpl") as HTMLButtonElement;
                 chip.type = "button";
                 chip.setAttribute("aria-pressed", String(name === current));
-                chip.style.borderColor = name === current ? blue : "#C8C6C4";
+                chip.style.borderColor = name === current ? blue : (hc.on ? (this.host.colorPalette?.foreground?.value ?? "#000000") : "#C8C6C4");
                 chip.style.borderWidth = name === current ? "2px" : "1px";
                 chip.appendChild(this.miniTreemap(name, hc.on));
                 chip.appendChild(mk("div", "", this.isPro ? label.replace(/\s*\(Pro\)\s*$/, "") : label));
@@ -1966,7 +1968,7 @@ export class Visual implements IVisual {
         [[2, 2, 34, 32, 0], [37, 2, 25, 18, 1], [37, 21, 13, 13, 2], [51, 21, 11, 13, 3]].forEach(([x, y, w, h, i]) => {
             const r = document.createElementNS(NS, "rect");
             r.setAttribute("x", String(x)); r.setAttribute("y", String(y)); r.setAttribute("width", String(w)); r.setAttribute("height", String(h));
-            r.setAttribute("fill", hc ? "none" : cols[i % cols.length]); r.setAttribute("stroke", hc ? "#FFFFFF" : gap); r.setAttribute("stroke-width", "1");
+            r.setAttribute("fill", hc ? "none" : cols[i % cols.length]); r.setAttribute("stroke", hc ? (this.host.colorPalette?.foreground?.value ?? "#000000") : gap); r.setAttribute("stroke-width", "1");
             svg.appendChild(r);
         });
         return svg;

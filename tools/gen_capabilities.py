@@ -15,7 +15,7 @@ ROLES = [
     ("color", "Color by measure (Pro)", "Measure", "Colours every tile by this measure on a scale with a legend: margin, growth, rating."),
     ("labelValues", "Label values (Pro)", "Measure", "Up to 3 more measures written inside the tile label."),
     ("comparison", "Comparison (Pro)", "Measure", "The same measure for the prior period or the target: the change goes on every tile."),
-    ("panel", "Small multiples (Pro)", "Grouping", "One treemap per value, on a shared scale."),
+    ("panel", "Small multiples (Pro)", "Grouping", "One treemap per value; panels the same size or proportional to the total."),
     ("tooltips", "Tooltips", "Measure", "Extra values in the tooltip, up to 10."),
 ]
 

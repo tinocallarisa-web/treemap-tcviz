@@ -53,7 +53,7 @@
       "kind": "Grouping",
       "displayName": "Small multiples (Pro)",
       "displayNameKey": "Role_panel",
-      "description": "One treemap per value, on a shared scale.",
+      "description": "One treemap per value; panels the same size or proportional to the total.",
       "descriptionKey": "Role_panel_Desc"
     },
     {

@@ -62,7 +62,7 @@ def page(title, sub, body, nav="", search=False):
 FIELDS = [
     ("Group", "Grouping", "Group or Details", "One or two fields: channel, region, category. Each value is a framed group with a header that shows its total and its percent; two fields nest."),
     ("Details", "Grouping", "Group or Details", "The tiles inside each group: product, customer, account. A hierarchy here gives drilldown."),
-    ("Value", "Measure", "Yes", "The size of each tile: sales, cost, units. Negative, zero and blank values are not drawn, because an area cannot be negative; they are counted in a note under the chart."),
+    ("Value", "Measure", "Yes", "The size of each tile: sales, cost, units. Negative, zero and blank values are not drawn, because an area cannot be negative or empty; they are counted in a note under the chart, negatives with their sum."),
     ("Color by measure", "Measure", "No — Pro, one measure", "Colours every tile by this measure on a scale with a legend: margin, growth, rating."),
     ("Label values", "Measure", "No — Pro, up to 3", "More measures written inside the tile label, such as litres or units."),
     ("Comparison", "Measure", "No — Pro, one measure", "The same measure for the prior period or the target: the change goes on every tile and every header, and tiles can be coloured by it."),
@@ -75,17 +75,19 @@ FREE_PRO = [
     ("Tile labels: category, value and percent, each written only when it fits; the percent of the parent group or of the grand total", "✓", "✓"),
     ("Small items grouped into an honest Others you can open with a click; Top N per group", "✓", "✓"),
     ("A side list that names the large tiles too narrow for a label (large visuals)", "✓", "✓"),
-    ("Negative, zero and blank values counted in a note under the chart, never hidden in silence", "✓", "✓"),
+    ("Negative, zero and blank values counted in a note under the chart (negatives with their sum), never hidden in silence", "✓", "✓"),
     ("Click a group header to zoom in; lasso to select several tiles; drilldown on Details", "✓", "✓"),
     ("Order tiles by value, name or model order; colours, opacity, borders, space between groups", "✓", "✓"),
-    ("Conditional formatting (fx) on the colour of each group", "✓", "✓"),
+    ("Conditional formatting (fx) on the tile colour when there is no field in Details (each tile is a group)", "✓", "✓"),
     ("Report theme style; setup guide inside the visual; start screen in three sizes", "✓", "✓"),
-    ("Cross-filtering, highlight, bookmarks, context menu, keyboard navigation, high contrast, patterns, reduce motion", "✓", "✓"),
+    ("Cross-filtering, highlight, bookmarks, multi-visual selection, context menu, keyboard navigation, high contrast, patterns, reduce motion", "✓", "✓"),
+    ("Report page tooltips; a tooltip with the value, both percent bases and, for Others, its five largest members", "✓", "✓"),
+    ("Legend of the group colours", "✓", "✓"),
     ("Number format of the measure, dynamic format strings included; format on the canvas; 12 languages", "✓", "✓"),
     ("Comparison: the change against the prior period or the target on every tile and header; tiles coloured by the change", "—", "✓"),
     ("Color by measure: every tile on a continuous or stepped scale, with a legend", "—", "✓"),
     ("Label values: up to 3 more measures inside the tile label", "—", "✓"),
-    ("Small multiples: one treemap per value, the same size or proportional to the total", "—", "✓"),
+    ("Small multiples: one treemap per value, the panels the same size or proportional to the total", "—", "✓"),
     ("Conditional formatting (fx) on each detail tile", "—", "✓"),
     ("Six collection style templates: Boardroom, Ledger, Editorial, Signal, Aurora, Terrace", "—", "✓"),
 ]
@@ -97,7 +99,7 @@ FORMAT = [
     ("Tile labels", "Show; value; percent; largest text size; text colour (empty = automatic, light or dark depending on the tile); decimals of the percent; bold category; list what does not fit."),
     ("Group headers", "Show; total and percent; text size, colour and background; bold."),
     ("Color scale", "Low, middle and high colours; middle point automatic (0 when values cross it), none or a custom value; classes (0 = continuous)."),
-    ("Legend", "Show; position bottom or top; title and its text (empty = field name); text size and colour."),
+    ("Legend", "The group colours (free) or the colour scale (Pro). Show; position bottom or top; title and its text (empty = field name); text size and colour."),
     ("Comparison", "Show the change; comparison name (for example \"vs PY\"); increase and decrease colours; colour tiles by the change."),
     ("Small multiples", "Columns (0 = automatic); panel size, the same or proportional to the total; total in the title; space between panels; title size and colour."),
     ("Accessibility", "High contrast automatic or on; focus colour and width; pattern on Others and n/a; patterns on data tiles; minimum text size; reduce motion; automatic label contrast."),
@@ -110,11 +112,11 @@ FAQ = [
      "<strong>Format → Layout → Percent of</strong>: parent group or grand total. The tooltip always says which base it uses.</p>"),
     ("Why is a value not drawn?",
      "<p>The area of a tile is its value, and an area cannot be negative or zero. Negative, zero and blank values are left out of the "
-     "layout and counted in a note under the chart, with their sum: \"2 items with negative values not shown (−3.1M). Percentages use the "
-     "positive total.\" The note cannot be turned off, so nothing disappears in silence.</p>"),
+     "layout and counted in a note under the chart — negatives with their sum: \"2 items with negative values not shown (−3.1M). Percentages "
+     "use the positive total.\" Zero and blank values get their own line. The note cannot be turned off, so nothing disappears in silence.</p>"),
     ("What is Others, and how do I open it?",
      "<p>Tiles too small to read or to click (below about 4 × 4 pixels) are grouped into Others inside each group, with their count in the "
-     "note under the chart. Click Others to zoom into its group, where its members have room; Ctrl+click selects it. Turn it off in "
+     "note under the chart. Inside a group, click Others to zoom into the group, where its members have room; Ctrl+click selects it. With no field in Group, or with small multiples, a click selects it. Its tooltip lists its five largest members. Turn it off in "
      "<strong>Format → Layout</strong>, or use Top N to keep only the largest items of each group.</p>"),
     ("What is the numbered list on the right?",
      "<p>In large visuals, the big tiles that are too narrow for a label are numbered and named in a side list with their value, percent "
@@ -124,10 +126,11 @@ FAQ = [
      "<strong>Reduce motion</strong> is on, high contrast is on, or the system asks for reduced motion.</p>"),
     ("How do I show the change against last year?",
      "<p>Add the same measure for the prior period to <strong>Comparison</strong> (Pro) — for example with SAMEPERIODLASTYEAR, with a year "
-     "filtered on the page. Every tile and header shows the change; turn on <strong>Colour tiles by the change</strong> for green where it "
-     "grew and red where it fell. Items with no prior value say \"new\"; items that only exist in the comparison period are counted in "
+     "filtered on the page. Every tile and header shows the change, and the tiles are coloured by it — green where it grew, red where it "
+     "fell — unless a measure is in Color by measure, which takes precedence (<strong>Format → Comparison → Color tiles by the change</strong>). "
+     "When the comparison is negative or zero the difference is shown instead of a percent. Items with no prior value say \"new\"; items that only exist in the comparison period are counted in "
      "the note.</p>"),
-    ("The change is +100% everywhere. Why?",
+    ("Every tile says \"new\", or the change does not show. Why?",
      "<p>The comparison measure is returning blank for the prior period, usually because the time-intelligence function has no single year "
      "in context. Filter the page or the visual to one year, or use a prior-year column in the model.</p>"),
     ("How do I colour the tiles by margin?",
@@ -253,7 +256,7 @@ Reading view shows the free result. Pro is sold per user on Microsoft AppSource.
 
 <h2 id="format">Format Pane</h2>
 {table(["Card", "Settings"], [(f"<strong>{a}</strong>", b) for a, b in FORMAT])}
-<p>Format on the canvas: in format mode, click the tiles, the group headers, the legend or the background to format them where they are.</p>
+<p>Format on the canvas: in format mode, click the tiles, the tile labels, the group headers, the legend or the background to format them where they are.</p>
 
 <h2 id="interaction">Selection and interaction</h2>
 <div class="card">
@@ -261,7 +264,7 @@ Reading view shows the free result. Pro is sold per user on Microsoft AppSource.
 <li>Click a tile to filter the rest of the page by it. Ctrl/Cmd + click adds; click again or click the background to clear.</li>
 <li>Drag on the chart to draw a lasso and select every tile it touches; Shift + drag adds to the selection.</li>
 <li>Click a group header to zoom into the group; the breadcrumb, Esc or Backspace go back up.</li>
-<li>Click Others to open it; Ctrl + click selects every item inside it.</li>
+<li>Inside a group, click Others to open it; Ctrl + click selects every item inside it.</li>
 <li>Highlight: when another visual filters this one, the highlighted part of each tile is shown and the rest is dimmed.</li>
 <li>Bookmarks restore the selection. Right-click opens the Power BI context menu. A hierarchy in Details gives drilldown.</li>
 <li>When the report author turns interactions off, clicks do not filter.</li>
@@ -289,7 +292,7 @@ Reading view shows the free result. Pro is sold per user on Microsoft AppSource.
 <h2 id="contact">Contact</h2>
 <div class="contact-box"><div class="icon">✉</div><div>
 <h3>Questions, bugs, ideas</h3>
-<p>Write to <a href="mailto:support@tcviz.com">support@tcviz.com</a> — a person reads and answers every message — or open a thread in
+<p>Write to <a href="mailto:support@tcviz.com">support@tcviz.com</a> — a person reads and replies — or open a thread in
 <a href="{REPO}/discussions" target="_blank">GitHub Discussions</a>. Bugs: <a href="{REPO}/issues" target="_blank">GitHub Issues</a>.</p>
 </div></div>
 
@@ -309,7 +312,7 @@ happens inside Power BI, on the data of your report.</p>
 <h2>3. No network access</h2>
 <p>The visual declares <strong>no network privileges</strong> (<code>"privileges": []</code>), so Power BI does not let it make any web request.
 The icon on the start screen is bundled inside the visual.</p>
-<p>The <em>Guide</em> and <em>Product page</em> links on the start screen ask Power BI to open those pages in your browser, only when you click
+<p>The <em>Guide</em>, <em>Product page</em> and <em>Video</em> links on the start screen ask Power BI to open those pages in your browser, only when you click
 them (Power BI Desktop asks first). The visual sends nothing.</p>
 <h2>4. Cookies and storage</h2>
 <p>No cookies and no browser storage. Formatting settings are saved in your report by Power BI, like those of any visual.</p>
