@@ -20,6 +20,7 @@ import ISelectionId = powerbi.visuals.ISelectionId;
 import ISelectionManager = powerbi.extensibility.ISelectionManager;
 import DataView = powerbi.DataView;
 import DataViewValueColumn = powerbi.DataViewValueColumn;
+import { createProWatermark, renderProWatermark } from "./comun/watermark";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -356,10 +357,7 @@ export class Visual implements IVisual {
         this.noteEl = document.createElement("div");
         this.noteEl.className = "tctm-note";
         this.root.appendChild(this.noteEl);
-        this.watermarkEl = document.createElement("div");
-        this.watermarkEl.className = "tctm-watermark";
-        this.watermarkEl.setAttribute("aria-hidden", "true");
-        this.root.appendChild(this.watermarkEl);
+        this.watermarkEl = createProWatermark(this.root);
         this.guideEl = document.createElement("div");
         this.guideEl.className = "tctm-guide";
         this.root.appendChild(this.guideEl);
@@ -775,7 +773,7 @@ export class Visual implements IVisual {
         this.subSelectable(this.root, "background", this.t("Obj_background", "Background"), powerbi.visuals.SubSelectionStylesType.Shape);
         if (!this.hasData) {
             this.clearSvg(); this.noteEl.style.display = "none";
-            this.watermarkEl.style.display = "none";
+            renderProWatermark(this.watermarkEl, null);
             this.landing(vp.width, vp.height);
             this.guideEl.style.display = "none";
             this.warnings();
@@ -1517,19 +1515,11 @@ export class Visual implements IVisual {
 
     private renderWatermark(W: number, H: number): void {
         const wanted = this.isPreview() ? this.attemptedPro() : [];
-        const el = this.watermarkEl;
-        if (!wanted.length) { el.style.display = "none"; return; }
-        while (el.firstChild) el.removeChild(el.firstChild);
-        el.style.display = "flex";
-        const t = document.createElement("div"); t.className = "tctm-wm-title"; t.textContent = this.t("UI_ProPreview", "Pro preview");
-        const names = wanted.map(x => x.label);
-        const w = document.createElement("div"); w.className = "tctm-wm-why";
-        w.textContent = names.slice(0, 2).join(" · ") + (names.length > 2 ? " +" + (names.length - 2) : "");
-        el.appendChild(t); el.appendChild(w);
-        // Proporcional al visual (un treemap suele ocupar media página): de 14 a 64 px; la línea de funciones nunca baja de 12 px.
-        const fs = Math.max(14, Math.min(64, W / 18, H / 7));
-        el.style.fontSize = fs + "px";
-        w.style.fontSize = Math.max(12, fs * 0.3) + "px";
+        const hc = this.hc();
+        renderProWatermark(this.watermarkEl, wanted.length ? {
+            width: W, height: H, title: this.t("UI_ProPreview", "Pro preview"), features: wanted.map(x => x.label),
+            highContrast: hc.on ? { foreground: hc.fg, background: hc.bg } : null,
+        } : null);
     }
 
     /** Icono de aviso de la cabecera: filas que Power BI no ha entregado. */

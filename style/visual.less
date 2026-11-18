@@ -1,3 +1,4 @@
+@import (less) "comun/watermark.less";
 .tctm {
     position: absolute;
     inset: 0;
@@ -35,23 +36,6 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-.tctm-watermark {
-    display: none;
-    position: absolute;
-    inset: 0;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    // Un treemap llena todo el lienzo de teselas de tono medio: el azul translúcido del Marimekko se pierde.
-    // Banda clara semiopaca detrás del texto: se lee sobre cualquier tesela y solo tapa una franja central.
-    color: rgba(31, 78, 128, 0.9);
-    font-weight: 800;
-    text-align: center;
-    .tctm-wm-title, .tctm-wm-why { background: rgba(255, 255, 255, 0.55); border-radius: 6px; }
-    .tctm-wm-title { text-transform: uppercase; letter-spacing: .08em; padding: .08em .5em; }
-    .tctm-wm-why { font-weight: 700; margin-top: .3em; padding: .25em .8em; color: rgba(31, 78, 128, 0.95); max-width: 80%; }
 }
 
 // Pantalla de inicio: tres tamaños según el recuadro
