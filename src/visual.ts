@@ -421,6 +421,12 @@ export class Visual implements IVisual {
         return this.isPro || this.isPreview();
     }
 
+    /** El usuario ha escrito este ajuste (no es el valor por defecto ni el de la plantilla). */
+    private isSet(obj: string, prop: string): boolean {
+        const v = this.lastDv?.metadata?.objects?.[obj]?.[prop];
+        return v !== undefined && v !== null;
+    }
+
     private roleBound(role: string): boolean {
         return !!this.lastDv?.metadata?.columns?.some(c => c.roles?.[role]);
     }
@@ -845,11 +851,16 @@ export class Visual implements IVisual {
         };
         const h = hierarchy<TNode>(top, d => d.children).sum(d => (d.children ? 0 : d.value)).sort(sortCmp);
         const isGroup = (n: RNode) => !!n.children && n.depth > 0;
+        // El hueco va ENTRE grupos hermanos (paddingInner del padre), no dentro del marco de cada grupo.
+        // Dentro del grupo solo el grosor de su borde, para que las teselas no lo tapen.
+        const bwOf = (n: RNode) => (isGroup(n) ? clamp(levelOf(n) === 1 ? s.groupBorderWidth : Math.max(0, s.groupBorderWidth - 1), 0, 8) : 0);
+        const hasSubgroups = (n: RNode) => !!n.children && n.children.some(c => !!c.children);
         const layout = treemap<TNode>().tile(treemapSquarify).size([W, H]).round(false)
-            .paddingTop((n: RNode) => (isGroup(n) ? this.headerH(levelOf(n), size, s) + (s.groupBorderWidth > 0 ? 1 : 0) : 0))
-            .paddingRight((n: RNode) => (isGroup(n) ? gap / 2 + (s.groupBorderWidth > 0 ? 1 : 0) : 0))
-            .paddingBottom((n: RNode) => (isGroup(n) ? gap / 2 + (s.groupBorderWidth > 0 ? 1 : 0) : 0))
-            .paddingLeft((n: RNode) => (isGroup(n) ? gap / 2 + (s.groupBorderWidth > 0 ? 1 : 0) : 0));
+            .paddingInner((n: RNode) => (hasSubgroups(n) ? (n.depth === 0 ? gap : Math.max(1, gap / 2)) : 0))
+            .paddingTop((n: RNode) => (isGroup(n) ? this.headerH(levelOf(n), size, s) + bwOf(n) : 0))
+            .paddingRight((n: RNode) => bwOf(n))
+            .paddingBottom((n: RNode) => bwOf(n))
+            .paddingLeft((n: RNode) => bwOf(n));
         const r = layout(h);
         const panelTotal = full.value;
         const topColors = new Map<string, string>();
@@ -945,8 +956,9 @@ export class Visual implements IVisual {
         const minT = clamp(s.minText, 6, 20);
         const maxT = Math.max(minT, clamp(s.labelFont, 6, 48));
         const fs = clamp(Math.round(Math.sqrt(w * h) / 6), minT, maxT);
-        const ink = hc.on ? hc.fg : (s.labelColor && !s.labelContrast ? s.labelColor
-            : (s.labelColor && contrastRatio(s.labelColor, fill) >= 4.5 ? s.labelColor : (contrastRatio("#FFFFFF", fill) >= contrastRatio("#252423", fill) ? "#FFFFFF" : "#252423")));
+        // Un color elegido a mano manda siempre. El contraste automático solo decide cuando el color está vacío.
+        const ink = hc.on ? hc.fg : s.labelColor ? s.labelColor
+            : (s.labelContrast && contrastRatio("#FFFFFF", fill) >= contrastRatio("#252423", fill) ? "#FFFFFF" : "#252423");
         const leaf = members[0];
         const extra: { name: string; v: string }[] = [];
         if (!others && this.proActive) {
@@ -1048,6 +1060,7 @@ export class Visual implements IVisual {
         const g = this.el("g", { class: "tctm-hd", "data-hd": n.data.key, role: "button", tabindex: "-1" }, gp);
         const pb = this.percentBase(n, panelTotal, s);
         // Color ponderado de la cabecera (Pro): media de la medida de Color ponderada por el valor.
+        const bgSet = this.isSet("headers", "background") && !!s.headerBg;
         let bg = hc.on ? hc.bg : s.headerBg;
         let weighted: number | null = null;
         if (this.colorDomain && !hc.on) {
@@ -1056,16 +1069,18 @@ export class Visual implements IVisual {
                 const v = this.colorMode() === "measure" ? m.cv : null;
                 if (v !== null) { sw += m.value; sv += v * m.value; }
             }));
-            if (sw > 0 && this.colorMode() === "measure") { weighted = sv / sw; bg = this.scaleColor(weighted, s); }
+            if (sw > 0 && this.colorMode() === "measure") { weighted = sv / sw; if (!bgSet) bg = this.scaleColor(weighted, s); }
             if (this.colorMode() === "change") {
                 const val = n.data.value, cmp = n.leaves().reduce((t, x: RNode) => t + (x.data.leaf ? (x.data.leaf.cmp ?? 0) : (x.data.members || []).reduce((a, m) => a + (m.cmp ?? 0), 0)), 0);
                 const c = cmp > 0 ? (val - cmp) / cmp : null;
-                if (c !== null) bg = this.scaleColor(c, s);
+                if (c !== null && !bgSet) bg = this.scaleColor(c, s);
             }
         }
         const hit = this.el("rect", { x: n.x0, y: n.y0, width: w, height: hh, fill: bg || "transparent", class: "tctm-hd-hit" }, g);
         hit.setAttribute("fill-opacity", bg ? "1" : "0");
-        const ink = hc.on ? hc.fg : (bg ? (contrastRatio("#FFFFFF", bg) > contrastRatio("#252423", bg) ? "#FFFFFF" : "#252423") : s.headerColor);
+        // Texto: el color elegido a mano manda; si no, automático sobre una banda de color y el del estilo sin banda.
+        const ink = hc.on ? hc.fg : this.isSet("headers", "color") ? s.headerColor
+            : (bg && s.labelContrast ? (contrastRatio("#FFFFFF", bg) > contrastRatio("#252423", bg) ? "#FFFFFF" : "#252423") : s.headerColor);
         const fsz = lvl === 1 ? clamp(s.headerFont, 7, 24) : clamp(s.headerFont - 2, 7, 22);
         // Partes en orden de importancia; si no caben, se quitan desde el final antes de cortar el nombre.
         // La media ponderada de Color no va en el texto (con una medida que se suma no significa nada): va en el
