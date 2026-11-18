@@ -1100,18 +1100,25 @@ export class Visual implements IVisual {
         // Partes en orden de importancia; si no caben, se quitan desde el final antes de cortar el nombre.
         // La media ponderada de Color no va en el texto (con una medida que se suma no significa nada): va en el
         // color de la banda y en el tooltip.
-        const parts: string[] = [];
+        // Si falta sitio: primero se acorta "22% of total" a "22%", luego cae el %, y la variación aguanta hasta el
+        // final (quien ha puesto una comparación la quiere ver en cada grupo).
+        const variants: string[][] = [];
         if (s.headerTotal) {
-            parts.push(this.shortFmt(n.data.value, this.valueFormat));
-            if (pb.base > 0) parts.push(this.pct(n.data.value / pb.base) + (lvl === 1 || s.percentOf === "total" ? " " + this.t("UI_OfTotal", "of total") : ""));
+            const val = this.shortFmt(n.data.value, this.valueFormat);
+            const pShort = pb.base > 0 ? this.pct(n.data.value / pb.base) : "";
+            const pLong = pShort && (lvl === 1 || s.percentOf === "total") ? pShort + " " + this.t("UI_OfTotal", "of total") : pShort;
+            let chg = "";
             if (this.proActive && this.hasComparison && s.cmpShow) {
                 const cmp = n.leaves().reduce((t, x: RNode) => t + (x.data.leaf ? (x.data.leaf.cmp ?? 0) : (x.data.members || []).reduce((a, m) => a + (m.cmp ?? 0), 0)), 0);
-                parts.push(this.changeText(n.data.value, cmp || null));
+                chg = this.changeText(n.data.value, cmp || null);
             }
+            const v = (...xs: string[]) => variants.push(xs.filter(Boolean));
+            v(val, pLong, chg); v(val, pShort, chg); v(val, chg); if (chg) v(chg); v(val);
         }
+        variants.push([]);
         let label = "";
-        for (let k = parts.length; k >= 0; k--) {
-            const cand = n.data.name + (k ? "  " + parts.slice(0, k).join(" · ") : "");
+        for (const p of variants) {
+            const cand = n.data.name + (p.length ? "  " + p.join(" · ") : "");
             if (this.textW(cand, fsz, s.headerBold) <= w - 8) { label = cand; break; }
         }
         const tt = this.el("text", { x: n.x0 + 4, y: n.y0 + hh / 2 + fsz * 0.36, "font-size": fsz, "font-weight": s.headerBold ? 600 : 400, fill: ink, "pointer-events": "none" }, g);
