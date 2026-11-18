@@ -104,7 +104,7 @@ Support: support@tcviz.com
 | Field | Value |
 |---|---|
 | Offer ID | `treemap-tcviz` (the code expects `tino_callarisa.treemap-tcviz.<plan>`) |
-| Offer alias | Treemap by TCViz (internal to Partner Center, buyers do not see it) |
+| Offer alias | `treemap-by-tcviz` (internal to Partner Center, buyers do not see it; Partner Center only accepts 3-50 lowercase letters, numbers, hyphens and underscores) |
 | Categories | Part-to-whole; Comparison |
 | Industries | Retail; Financial services |
 | Video | https://www.youtube.com/watch?v=6gEdSGMC9FY |
