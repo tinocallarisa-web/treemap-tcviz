@@ -172,6 +172,22 @@ function contrastRatio(a: string, b: string): number {
     const la = luminance(a), lb = luminance(b);
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
+/** El que más contrasta sobre el fondo: blanco o casi negro. */
+function autoInk(bg: string): string {
+    return contrastRatio("#FFFFFF", bg) >= contrastRatio("#252423", bg) ? "#FFFFFF" : "#252423";
+}
+/**
+ * Tinta legible sobre un fondo. El color elegido se respeta allí donde se lee (contraste ≥ 4,5, texto normal WCAG);
+ * con el contraste automático activo, solo en los fondos donde no se leería pasa a blanco o negro. Así una escala
+ * de claro a oscuro no deja sin leer ni un extremo ni el otro. Sin contraste automático, el color elegido manda siempre.
+ */
+function readableInk(chosen: string, bg: string, auto: boolean): string {
+    if (!bg) return chosen || "#252423";
+    if (!chosen) return auto ? autoInk(bg) : "#252423";
+    if (!auto || contrastRatio(chosen, bg) >= 4.5) return chosen;
+    const alt = autoInk(bg);
+    return contrastRatio(alt, bg) > contrastRatio(chosen, bg) ? alt : chosen;
+}
 
 // ─── Modelo ───────────────────────────────────────────────────────────────────
 
@@ -956,9 +972,8 @@ export class Visual implements IVisual {
         const minT = clamp(s.minText, 6, 20);
         const maxT = Math.max(minT, clamp(s.labelFont, 6, 48));
         const fs = clamp(Math.round(Math.sqrt(w * h) / 6), minT, maxT);
-        // Un color elegido a mano manda siempre. El contraste automático solo decide cuando el color está vacío.
-        const ink = hc.on ? hc.fg : s.labelColor ? s.labelColor
-            : (s.labelContrast && contrastRatio("#FFFFFF", fill) >= contrastRatio("#252423", fill) ? "#FFFFFF" : "#252423");
+        // El color elegido se usa donde se lee; con el contraste automático, en los fondos donde no, blanco o negro.
+        const ink = hc.on ? hc.fg : readableInk(s.labelColor, fill, s.labelContrast);
         const leaf = members[0];
         const extra: { name: string; v: string }[] = [];
         if (!others && this.proActive) {
@@ -1078,9 +1093,9 @@ export class Visual implements IVisual {
         }
         const hit = this.el("rect", { x: n.x0, y: n.y0, width: w, height: hh, fill: bg || "transparent", class: "tctm-hd-hit" }, g);
         hit.setAttribute("fill-opacity", bg ? "1" : "0");
-        // Texto: el color elegido a mano manda; si no, automático sobre una banda de color y el del estilo sin banda.
-        const ink = hc.on ? hc.fg : this.isSet("headers", "color") ? s.headerColor
-            : (bg && s.labelContrast ? (contrastRatio("#FFFFFF", bg) > contrastRatio("#252423", bg) ? "#FFFFFF" : "#252423") : s.headerColor);
+        // Texto: el elegido a mano (o el del estilo) donde se lee sobre la banda; si no se leería, blanco o negro.
+        const chosenHd = this.isSet("headers", "color") ? s.headerColor : (bg ? "" : s.headerColor);
+        const ink = hc.on ? hc.fg : readableInk(chosenHd, bg, s.labelContrast);
         const fsz = lvl === 1 ? clamp(s.headerFont, 7, 24) : clamp(s.headerFont - 2, 7, 22);
         // Partes en orden de importancia; si no caben, se quitan desde el final antes de cortar el nombre.
         // La media ponderada de Color no va en el texto (con una medida que se suma no significa nada): va en el
