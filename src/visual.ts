@@ -1444,7 +1444,8 @@ export class Visual implements IVisual {
                 const v = d.lo + (d.hi - d.lo) * (i + 0.5) / steps;
                 this.el("rect", { x: x + bw * i / steps, y: midY - 4, width: bw / steps + 0.5, height: 8, fill: this.scaleColor(v, s) }, g);
             }
-            const f = (v: number) => (isChange ? this.pct(v, 0) : this.shortFmt(v, this.colorFormat));
+            // Un porcentaje o una medida sin formato no se abrevian: "0.7" escondería 0,25 y 0,68.
+            const f = (v: number) => (isChange ? this.pct(v, 0) : (!this.colorFormat || /%/.test(this.colorFormat) ? this.fmt(v, this.colorFormat) : this.shortFmt(v, this.colorFormat)));
             const lab = (lx: number, txt: string, anchor: string) => {
                 const t = this.el("text", { x: lx, y: midY + 6 + fs, "font-size": Math.max(7, fs - 1), fill: ink, "text-anchor": anchor }, g);
                 t.textContent = txt;
