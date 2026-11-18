@@ -1277,8 +1277,11 @@ export class Visual implements IVisual {
         hit.setAttribute("fill-opacity", bg ? "1" : "0");
         // Texto: el elegido a mano (o el del estilo) donde se lee sobre la banda; si no se leería, blanco o negro.
         const look = this.look();
-        const chosenHd = this.isSet("headers", "color") ? s.headerColor : look ? look.text : (bg ? "" : this.inkMain());
-        const ink = hc.on ? hc.fg : readableInk(chosenHd, bg, s.labelContrast);
+        const hdSet = this.isSet("headers", "color");
+        const chosenHd = hdSet ? s.headerColor : look ? look.text : (bg ? "" : this.inkMain());
+        // Un color de cabecera puesto a mano se respeta siempre: la cabecera tiene un solo fondo, que también elige el
+        // usuario. El contraste automático solo corrige el color vacío o el del estilo (en las teselas sí corrige siempre).
+        const ink = hc.on ? hc.fg : readableInk(chosenHd, bg, s.labelContrast && !hdSet);
         const fsz = lvl === 1 ? clamp(s.headerFont, 7, 24) : clamp(s.headerFont - 2, 7, 22);
         // Partes en orden de importancia; si no caben, se quitan desde el final antes de cortar el nombre.
         // La media ponderada de Color no va en el texto (con una medida que se suma no significa nada): va en el
