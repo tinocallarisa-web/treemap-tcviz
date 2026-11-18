@@ -1246,7 +1246,7 @@ export class Visual implements IVisual {
     }
 
     /**
-     * Zoom animado (250 ms). Al entrar, la vista nueva crece desde el rectángulo del grupo; al salir, el grupo que se
+     * Zoom animado (450 ms; con 250 casi no se veía, prueba de Tino 18-11). Al entrar, la vista nueva crece desde el rectángulo del grupo; al salir, el grupo que se
      * dejaba encoge hasta su sitio. Sin animación con "Reduce motion" o con la preferencia del sistema. Solo se usa
      * en el zoom propio, que no pasa por update(): no toca los eventos de render.
      */
@@ -1267,14 +1267,14 @@ export class Visual implements IVisual {
             sx = before.w / (r.x1 - r.x0); sy = before.h / (r.y1 - r.y0);
             tx = -r.x0 * sx; ty = before.y - r.y0 * sy;
         } else return;
-        const t0 = performance.now(), dur = 250;
-        const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+        const t0 = performance.now(), dur = 450;
+        const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
         const step = (now: number) => {
             const t = Math.min(1, (now - t0) / dur), k = ease(t);
             const cx = tx + (0 - tx) * k, cy = ty + (box.y - ty) * k;
             const csx = sx + (1 - sx) * k, csy = sy + (1 - sy) * k;
             g.setAttribute("transform", t < 1 ? `translate(${cx},${cy}) scale(${csx},${csy})` : `translate(0,${box.y})`);
-            g.setAttribute("opacity", t < 1 ? String(0.55 + 0.45 * k) : "1");
+            g.setAttribute("opacity", t < 1 ? String(0.35 + 0.65 * k) : "1");
             this.animFrame = t < 1 ? requestAnimationFrame(step) : 0;
         };
         this.animFrame = requestAnimationFrame(step);
