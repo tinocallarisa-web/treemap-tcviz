@@ -199,6 +199,19 @@ function shortName(n: string): string {
     const m = /^(Sum of|Average of|Count of|Suma de|Promedio de|Recuento de|Soma de|Média de|Contagem de|Somme de|Moyenne de|Nombre de|Summe von|Mittelwert von|Anzahl von|Somma di|Media di|Conteggio di|Som van|Gemiddelde van|Aantal van|Suma z|Średnia z|Liczba z)\s+/i.exec(n);
     return m && n.length > m[0].length ? n.slice(m[0].length) : n;
 }
+/**
+ * El mismo tono, aclarado u oscurecido lo justo para leerse sobre el fondo (contraste ≥ 3,5): el verde sigue siendo
+ * verde sobre una tesela oscura o clara. La flecha y el signo dicen el sentido aunque no se distinga el color.
+ */
+function legibleTone(color: string, bg: string): string {
+    if (contrastRatio(color, bg) >= 3.5) return color;
+    const toward = contrastRatio("#FFFFFF", bg) >= contrastRatio("#000000", bg) ? "#FFFFFF" : "#000000";
+    for (let k = 0.15; k <= 1; k += 0.15) {
+        const c = lerpColor(color, toward, k);
+        if (contrastRatio(c, bg) >= 3.5) return c;
+    }
+    return toward;
+}
 /** El que más contrasta sobre el fondo: blanco o casi negro. */
 function autoInk(bg: string): string {
     return contrastRatio("#FFFFFF", bg) >= contrastRatio("#252423", bg) ? "#FFFFFF" : "#252423";
@@ -833,8 +846,13 @@ export class Visual implements IVisual {
         t = clamp(t, 0, 1);
         const k = Math.round(s.classes || 0);
         if (k >= 2) t = Math.min(k - 1, Math.floor(t * k)) / (k - 1);
-        if (d.mid !== null) return t < 0.5 ? lerpColor(s.minColor, s.midColor, t * 2) : lerpColor(s.midColor, s.maxColor, (t - 0.5) * 2);
-        return lerpColor(s.midColor, s.maxColor, t);
+        // Coloreando por la variación, los extremos son los colores de subida y bajada de la tarjeta Comparison
+        // (salvo que se hayan fijado a mano los de la escala).
+        const byChange = this.colorMode() === "change";
+        const lo = byChange && !this.isSet("colorScale", "minColor") ? s.negColor : s.minColor;
+        const hi = byChange && !this.isSet("colorScale", "maxColor") ? s.posColor : s.maxColor;
+        if (d.mid !== null) return t < 0.5 ? lerpColor(lo, s.midColor, t * 2) : lerpColor(s.midColor, hi, (t - 0.5) * 2);
+        return lerpColor(s.midColor, hi, t);
     }
 
     private groupColor(name: string, index: number, s: Settings): string {
@@ -1221,9 +1239,10 @@ export class Visual implements IVisual {
      * flecha y el signo ya dicen el sentido (no depende del color).
      */
     private changeColor(txt: string, fill: string, s: Settings, hc: boolean, ink: string): string | undefined {
-        if (hc || this.colorDomain) return ink;
+        // Con las teselas ya coloreadas por la variación, el texto va en la tinta de la etiqueta (el color ya lo dice).
+        if (hc || this.colorMode() === "change") return ink;
         const c = txt.startsWith("▲") ? s.posColor : txt.startsWith("▼") ? s.negColor : undefined;
-        return c && contrastRatio(c, fill) >= 3 ? c : ink;
+        return c ? legibleTone(c, fill) : ink;
     }
 
     private drawGroup(gp: SVGGElement, n: RNode, s: Settings, hc: { on: boolean; fg: string; bg: string }, size: string, panelTotal: number, interactive: boolean): void {
@@ -1267,6 +1286,7 @@ export class Visual implements IVisual {
         // Si falta sitio: primero se acorta "22% of total" a "22%", luego cae el %, y la variación aguanta hasta el
         // final (quien ha puesto una comparación la quiere ver en cada grupo).
         const variants: string[][] = [];
+        let chgHd = "";
         if (s.headerTotal) {
             const val = this.shortFmt(n.data.value, this.valueFormat);
             const pShort = pb.base > 0 ? this.pct(n.data.value / pb.base) : "";
@@ -1275,6 +1295,7 @@ export class Visual implements IVisual {
             if (this.proActive && this.hasComparison && s.cmpShow) {
                 const cmp = n.leaves().reduce((t, x: RNode) => t + (x.data.leaf ? (x.data.leaf.cmp ?? 0) : (x.data.members || []).reduce((a, m) => a + (m.cmp ?? 0), 0)), 0);
                 chg = this.changeText(n.data.value, cmp || null);
+                chgHd = chg;
             }
             const v = (...xs: string[]) => variants.push(xs.filter(Boolean));
             v(val, pLong, chg); v(val, pShort, chg); v(val, chg); if (chg) v(chg); v(val);
@@ -1286,7 +1307,15 @@ export class Visual implements IVisual {
             if (this.textW(cand, fsz, s.headerBold) <= w - 8) { label = cand; break; }
         }
         const tt = this.el("text", { x: n.x0 + 4, y: n.y0 + hh / 2 + fsz * 0.36, "font-size": fsz, "font-weight": s.headerBold ? 600 : 400, fill: ink, "pointer-events": "none" }, g);
-        tt.textContent = label || this.fit(n.data.name, fsz, w - 8, s.headerBold);
+        if (chgHd && label.endsWith(chgHd)) {
+            // La variación de la cabecera en su color de subida o bajada, legible sobre la banda.
+            tt.textContent = label.slice(0, label.length - chgHd.length);
+            const ts = this.el("tspan", {}, tt);
+            ts.textContent = chgHd;
+            const under = bg || this.look()?.bg || s.background || "#FFFFFF";
+            const c = this.changeColor(chgHd, under, s, hc.on, ink);
+            if (c) ts.setAttribute("fill", c);
+        } else tt.textContent = label || this.fit(n.data.name, fsz, w - 8, s.headerBold);
         this.subSelectable(tt, "headers", this.t("Obj_headers", "Group headers"), powerbi.visuals.SubSelectionStylesType.Text);
         g.setAttribute("aria-label", n.data.name + ", " + this.fmt(n.data.value, this.valueFormat) + (pb.base > 0 ? ", " + this.pct(n.data.value / pb.base) + " " + this.t("UI_Of", "of") + " " + pb.name : "")
             + (interactive ? ". " + this.t("UI_ZoomHint", "Enter to zoom in") : ""));
