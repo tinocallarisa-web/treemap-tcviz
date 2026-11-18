@@ -563,12 +563,68 @@
           "type": {
             "numeric": true
           }
-        },
-        "legend": {
-          "displayName": "Show legend",
-          "displayNameKey": "Prop_colorScale_legend",
+        }
+      }
+    },
+    "legend": {
+      "displayName": "Legend",
+      "displayNameKey": "Obj_legend",
+      "properties": {
+        "show": {
+          "displayName": "Show",
+          "displayNameKey": "Prop_legend_show",
           "type": {
             "bool": true
+          }
+        },
+        "position": {
+          "displayName": "Position",
+          "displayNameKey": "Prop_legend_position",
+          "type": {
+            "enumeration": [
+              {
+                "value": "bottom",
+                "displayName": "Bottom",
+                "displayNameKey": "Enum_lpos_bottom"
+              },
+              {
+                "value": "top",
+                "displayName": "Top",
+                "displayNameKey": "Enum_lpos_top"
+              }
+            ]
+          }
+        },
+        "showTitle": {
+          "displayName": "Title",
+          "displayNameKey": "Prop_legend_showTitle",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleText": {
+          "displayName": "Title text (empty = field name)",
+          "displayNameKey": "Prop_legend_titleText",
+          "type": {
+            "text": true
+          }
+        },
+        "fontSize": {
+          "displayName": "Text size",
+          "displayNameKey": "Prop_legend_fontSize",
+          "type": {
+            "numeric": true
+          }
+        },
+        "color": {
+          "displayName": "Text color (empty = automatic)",
+          "displayNameKey": "Prop_legend_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
           }
         }
       }

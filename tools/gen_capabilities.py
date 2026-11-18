@@ -76,7 +76,14 @@ OBJECTS = [
         ("midpoint", "Middle point", E(("auto", "Enum_mid_auto", "Automatic (0 if values cross it)"), ("none", "Enum_mid_none", "None (middle to high color)"), ("value", "Enum_mid_value", "Custom value"))),
         ("midValue", "Custom middle value", "num"),
         ("classes", "Classes (0 = continuous)", "num"),
-        ("legend", "Show legend", "bool"),
+    ]),
+    ("legend", "Legend", [
+        ("show", "Show", "bool"),
+        ("position", "Position", E(("bottom", "Enum_lpos_bottom", "Bottom"), ("top", "Enum_lpos_top", "Top"))),
+        ("showTitle", "Title", "bool"),
+        ("titleText", "Title text (empty = field name)", "text"),
+        ("fontSize", "Text size", "num"),
+        ("color", "Text color (empty = automatic)", "color"),
     ]),
     ("comparison", "Comparison", [
         ("show", "Show the change", "bool"),

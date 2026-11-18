@@ -51,5 +51,7 @@
  "UI_HideLabels": "Hide labels",
  "UI_ShowLabels": "Show labels",
  "UI_HideHeaders": "Hide headers",
- "UI_ShowHeaders": "Show headers"
+ "UI_ShowHeaders": "Show headers",
+ "UI_HideLegend": "Hide legend",
+ "UI_ShowLegend": "Show legend"
 }

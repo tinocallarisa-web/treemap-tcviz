@@ -64,6 +64,7 @@ interface Settings {
     labels: boolean; showValue: boolean; showPercent: boolean; labelFont: number; labelColor: string; labelDecimals: number; labelBold: boolean; rail: boolean;
     headers: boolean; headerTotal: boolean; headerFont: number; headerColor: string; headerBg: string; headerBold: boolean;
     minColor: string; midColor: string; maxColor: string; midpoint: string; midValue: number; classes: number; legend: boolean;
+    legendPos: string; legendTitle: boolean; legendTitleText: string; legendFont: number; legendColor: string;
     cmpShow: boolean; cmpLabel: string; posColor: string; negColor: string; colorByChange: boolean;
     smCols: number; smGap: number; smTitleSize: number; smTitleColor: string;
     hcMode: string; focusColor: string; focusWidth: number; patterns: boolean; dataPatterns: boolean; minText: number;
@@ -78,6 +79,7 @@ const DEFAULTS: Settings = {
     labels: true, showValue: true, showPercent: true, labelFont: 18, labelColor: "", labelDecimals: 0, labelBold: true, rail: true,
     headers: true, headerTotal: true, headerFont: 11, headerColor: "#252423", headerBg: "", headerBold: true,
     minColor: "#C4314B", midColor: "#F3F2F1", maxColor: "#2B6CB0", midpoint: "auto", midValue: 0, classes: 0, legend: true,
+    legendPos: "bottom", legendTitle: true, legendTitleText: "", legendFont: 9, legendColor: "",
     cmpShow: true, cmpLabel: "", posColor: "#107C10", negColor: "#C4314B", colorByChange: true,
     smCols: 0, smGap: 10, smTitleSize: 12, smTitleColor: "#252423",
     hcMode: "auto", focusColor: "#1F4E80", focusWidth: 2, patterns: true, dataPatterns: false, minText: 9,
@@ -142,7 +144,9 @@ function readSettings(objects: Objects): Settings {
         headerBg: pick("headers", "background", "headerBg"), headerBold: pick("headers", "bold", "headerBold"),
         minColor: pick("colorScale", "minColor", "minColor"), midColor: pick("colorScale", "midColor", "midColor"), maxColor: pick("colorScale", "maxColor", "maxColor"),
         midpoint: pick("colorScale", "midpoint", "midpoint"), midValue: pick("colorScale", "midValue", "midValue"),
-        classes: pick("colorScale", "classes", "classes"), legend: pick("colorScale", "legend", "legend"),
+        classes: pick("colorScale", "classes", "classes"), legend: pick("legend", "show", "legend"), legendPos: pick("legend", "position", "legendPos"),
+        legendTitle: pick("legend", "showTitle", "legendTitle"), legendTitleText: pick("legend", "titleText", "legendTitleText"),
+        legendFont: pick("legend", "fontSize", "legendFont"), legendColor: pick("legend", "color", "legendColor"),
         cmpShow: pick("comparison", "show", "cmpShow"), cmpLabel: pick("comparison", "label", "cmpLabel"),
         posColor: pick("comparison", "positiveColor", "posColor"), negColor: pick("comparison", "negativeColor", "negColor"),
         colorByChange: pick("comparison", "colorByChange", "colorByChange"),
@@ -277,6 +281,8 @@ export class Visual implements IVisual {
     private zoom: string | null = null;
     /** Panel único dibujado: su grupo SVG, posición y tamaño, y el rectángulo de cada grupo (para animar el zoom). */
     private panelG: SVGGElement | null = null;
+    /** Alto de lo que va encima del mosaico (la leyenda arriba). */
+    private plotTop = 0;
     private panelBox = { y: 0, w: 0, h: 0 };
     private groupRects = new Map<string, { x0: number; y0: number; x1: number; y1: number }>();
     private animFrame = 0;
@@ -735,7 +741,9 @@ export class Visual implements IVisual {
         const hc = this.hc();
         this.curLook = this.hasData ? this.computeLook() : null;
         const look = this.curLook;
-        this.root.style.background = hc.on ? hc.bg : (this.s.background || (look ? (look.grad ?? look.bg) : "transparent"));
+        // Con un estilo de la colección manda su fondo: el tema del informe rellena "background" en todos los visuales
+        // (visualStyles "*") y no se distingue de un color puesto a mano.
+        this.root.style.background = hc.on ? hc.bg : (look ? (look.grad ?? look.bg) : (this.s.background || "transparent"));
         this.root.style.fontFamily = look?.font ?? "";
         this.subSelectable(this.root, "background", this.t("Obj_background", "Background"), powerbi.visuals.SubSelectionStylesType.Shape);
         if (!this.hasData) {
@@ -838,8 +846,10 @@ export class Visual implements IVisual {
         this.singlePanel = panels.length <= 1;
         if (!this.singlePanel) this.zoom = null;
 
-        const legendH = this.colorDomain && s.legend && size !== "s" ? 26 : 0;
-        const crumbH = this.zoom && this.singlePanel ? 20 : 0;
+        const legendH = this.legendItems(s).length || this.colorDomain ? (s.legend && size !== "s" ? Math.round(clamp(s.legendFont, 7, 16) * 1.6 + 12) : 0) : 0;
+        const legendTop = legendH > 0 && s.legendPos === "top";
+        this.plotTop = legendTop ? legendH : 0;
+        const crumbH = (this.zoom && this.singlePanel ? 20 : 0) + this.plotTop;
         // Árboles antes del mosaico: "Others" depende del área y su recuento va en el pie.
         const areaEach = W * Math.max(40, H - legendH - crumbH - 16) / panels.length;
         const trees = panels.map(p => this.buildTree(p, areaEach, s));
@@ -849,7 +859,7 @@ export class Visual implements IVisual {
         this.svg.setAttribute("height", String(H - noteH));
         this.renderNote(notes);
 
-        if (crumbH) this.breadcrumb(s, W, hc);
+        if (crumbH > this.plotTop) this.breadcrumb(s, W, hc);
 
         if (this.singlePanel) {
             let g = this.el("g", { transform: `translate(0,${crumbH})` }, this.svg);
@@ -880,7 +890,7 @@ export class Visual implements IVisual {
             const pw = (W - gap * (cols - 1)) / cols, ph = (plotH - gap * (rows - 1)) / rows;
             const titleH = Math.max(14, s.smTitleSize + 6);
             panels.forEach((p, i) => {
-                const x = (i % cols) * (pw + gap), y = Math.floor(i / cols) * (ph + gap);
+                const x = (i % cols) * (pw + gap), y = this.plotTop + Math.floor(i / cols) * (ph + gap);
                 const g = this.el("g", { transform: `translate(${x},${y})` }, this.svg);
                 const tt = this.el("text", { x: 2, y: s.smTitleSize, "font-size": s.smTitleSize, "font-weight": 600, fill: hc.on ? hc.fg : s.smTitleColor }, g);
                 tt.textContent = this.fit(p ?? "", s.smTitleSize, pw - 4, true);
@@ -891,7 +901,7 @@ export class Visual implements IVisual {
                 this.drawPanel(inner, trees[i], aw, ah, s, this.sizeClass(aw, ah), false);
             });
         }
-        if (legendH) this.legend(s, W, H - noteH - legendH, legendH, hc);
+        if (legendH) this.legend(s, W, legendTop ? 0 : H - noteH - legendH, legendH, hc);
         this.svg.setAttribute("aria-label", this.t("UI_AriaChart", "Treemap") + ": " + this.tiles.size + " " + this.t("UI_AriaTiles", "tiles"));
     }
 
@@ -1316,7 +1326,7 @@ export class Visual implements IVisual {
     }
 
     private breadcrumb(s: Settings, W: number, hc: { on: boolean; fg: string }): void {
-        const g = this.el("g", { class: "tctm-crumbs" }, this.svg);
+        const g = this.el("g", { class: "tctm-crumbs", transform: `translate(0,${this.plotTop})` }, this.svg);
         const saved = this.othersCount;
         const full = this.buildTree(null, 0, s);
         this.othersCount = saved;
@@ -1343,29 +1353,76 @@ export class Visual implements IVisual {
         });
     }
 
+    /** Sin escala de color: la leyenda enseña el color de cada grupo de primer nivel (como el treemap nativo). */
+    private legendItems(s: Settings): { name: string; color: string }[] {
+        if (this.colorDomain || !this.groupLevels || this.hc().on) return [];
+        const names: string[] = [];
+        for (const l of this.leaves) if (names.indexOf(l.groups[0]) < 0) names.push(l.groups[0]);
+        const tot = new Map<string, number>();
+        this.leaves.forEach(l => tot.set(l.groups[0], (tot.get(l.groups[0]) || 0) + l.value));
+        if (s.sort === "value") names.sort((x, y) => (tot.get(y) || 0) - (tot.get(x) || 0));
+        else if (s.sort === "name") names.sort((x, y) => x.localeCompare(y, this.culture));
+        return names.map((n, i) => ({ name: n, color: this.groupColor(n, i, s) }));
+    }
+
+    /**
+     * Leyenda (F14 / F14.1): con escala de color, la barra de la escala con sus extremos y el punto medio; sin ella, el
+     * color de cada grupo. Arriba o abajo, con título opcional (vacío = el nombre del campo), tamaño y color del texto.
+     */
     private legend(s: Settings, W: number, y: number, h: number, hc: { on: boolean; fg: string }): void {
         const d = this.colorDomain;
-        if (!d) return;
-        const g = this.el("g", { class: "tctm-legend", transform: `translate(0,${y})` }, this.svg);
-        const bw = Math.min(260, W * 0.5), x0 = 4;
-        const steps = 24;
-        for (let i = 0; i < steps; i++) {
-            const v = d.lo + (d.hi - d.lo) * (i + 0.5) / steps;
-            this.el("rect", { x: x0 + bw * i / steps, y: 4, width: bw / steps + 0.5, height: 8, fill: this.scaleColor(v, s) }, g);
-        }
+        const items = this.legendItems(s);
+        if (!d && !items.length) return;
+        const g = this.el("g", { class: "tctm-legend", transform: `translate(0,${y})`, role: "img" }, this.svg);
+        const fs = clamp(s.legendFont, 7, 16);
+        const ink = hc.on ? hc.fg : (s.legendColor || this.inkDim());
+        const x0 = 4;
+        let x = x0;
         const isChange = this.colorMode() === "change";
-        const f = (v: number) => (isChange ? this.pct(v, 0) : this.shortFmt(v, this.colorFormat));
-        const lab = (x: number, txt: string, anchor: string) => {
-            const t = this.el("text", { x, y: 24, "font-size": 9, fill: hc.on ? hc.fg : this.inkDim(), "text-anchor": anchor }, g);
-            t.textContent = txt;
-        };
-        lab(x0, f(d.lo), "start");
-        if (d.mid !== null) lab(x0 + bw * clamp((d.mid - d.lo) / ((d.hi - d.lo) || 1), 0, 1), f(d.mid), "middle");
-        lab(x0 + bw, f(d.hi), "end");
-        const name = isChange ? this.t("UI_ChangeName", "Change") + (s.cmpLabel.trim() ? " " + s.cmpLabel.trim() : "") : this.colorName;
-        const t = this.el("text", { x: x0 + bw + 10, y: 12, "font-size": 10, fill: hc.on ? hc.fg : this.inkDim() }, g);
-        t.textContent = this.fit(name, 10, W - bw - 20);
-        this.subSelectable(g, "colorScale", this.t("Obj_colorScale", "Color scale"), powerbi.visuals.SubSelectionStylesType.Text);
+        const auto = d ? (isChange ? this.t("UI_ChangeName", "Change") + (s.cmpLabel.trim() ? " " + s.cmpLabel.trim() : "") : this.colorName)
+            : (this.groupNames[0] || "");
+        const title = s.legendTitle ? (s.legendTitleText.trim() || auto) : "";
+        const midY = 6 + fs * 0.5;
+        if (title) {
+            const t = this.el("text", { x, y: midY + fs * 0.36, "font-size": fs, "font-weight": 600, fill: ink }, g);
+            t.textContent = this.fit(title, fs, W * 0.3, true);
+            x += this.textW(t.textContent || "", fs, true) + 10;
+        }
+        if (d) {
+            const bw = Math.min(260, Math.max(80, W * 0.4));
+            const steps = 24;
+            for (let i = 0; i < steps; i++) {
+                const v = d.lo + (d.hi - d.lo) * (i + 0.5) / steps;
+                this.el("rect", { x: x + bw * i / steps, y: midY - 4, width: bw / steps + 0.5, height: 8, fill: this.scaleColor(v, s) }, g);
+            }
+            const f = (v: number) => (isChange ? this.pct(v, 0) : this.shortFmt(v, this.colorFormat));
+            const lab = (lx: number, txt: string, anchor: string) => {
+                const t = this.el("text", { x: lx, y: midY + 6 + fs, "font-size": Math.max(7, fs - 1), fill: ink, "text-anchor": anchor }, g);
+                t.textContent = txt;
+            };
+            lab(x, f(d.lo), "start");
+            if (d.mid !== null) lab(x + bw * clamp((d.mid - d.lo) / ((d.hi - d.lo) || 1), 0, 1), f(d.mid), "middle");
+            lab(x + bw, f(d.hi), "end");
+            g.setAttribute("aria-label", (title || auto) + ": " + f(d.lo) + " – " + f(d.hi));
+        } else {
+            // Grupos en una fila; los que no caben se resumen en "+N".
+            let shown = 0;
+            for (const it of items) {
+                const w = 14 + this.textW(it.name, fs) + 12;
+                const rest = items.length - shown - 1;
+                if (x + w > W - (rest ? this.textW("+" + rest, fs) + 8 : 0)) break;
+                this.el("rect", { x, y: midY - 4.5, width: 9, height: 9, rx: 1.5, fill: it.color }, g);
+                const t = this.el("text", { x: x + 13, y: midY + fs * 0.36, "font-size": fs, fill: ink }, g);
+                t.textContent = it.name;
+                x += w; shown++;
+            }
+            if (shown < items.length) {
+                const t = this.el("text", { x, y: midY + fs * 0.36, "font-size": fs, fill: ink }, g);
+                t.textContent = "+" + (items.length - shown);
+            }
+            g.setAttribute("aria-label", (title || this.t("Obj_legend", "Legend")) + ": " + items.map(i => i.name).join(", "));
+        }
+        this.subSelectable(g, "legend", this.t("Obj_legend", "Legend"), powerbi.visuals.SubSelectionStylesType.Text);
     }
 
     private noteMessages(s: Settings): string[] {
@@ -1593,7 +1650,7 @@ export class Visual implements IVisual {
         this.lassoEl?.remove(); this.lassoEl = null;
         this.suppressClick = true;
         window.setTimeout(() => { this.suppressClick = false; }, 0);
-        const crumbH = this.zoom ? 20 : 0;
+        const crumbH = (this.zoom ? 20 : 0) + this.plotTop;
         const x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1), y0 = Math.min(d.y0, d.y1) - crumbH, y1 = Math.max(d.y0, d.y1) - crumbH;
         const keys: string[] = [];
         this.tiles.forEach(t => { if (t.cx >= x0 && t.cx <= x1 && t.cy >= y0 && t.cy <= y1) keys.push(t.key); });
@@ -1904,6 +1961,10 @@ export class Visual implements IVisual {
                     bold: ref("headers", "bold", this.t("Prop_headers_bold", "Bold")),
                     fontSize: ref("headers", "fontSize", this.t("Prop_headers_fontSize", "Text size")),
                     fontColor: ref("headers", "color", this.t("Prop_headers_color", "Text color")) } as any;
+            case "legend":
+                return { type: powerbi.visuals.SubSelectionStylesType.Text,
+                    fontSize: ref("legend", "fontSize", this.t("Prop_legend_fontSize", "Text size")),
+                    fontColor: ref("legend", "color", this.t("Prop_legend_color", "Text color")) } as any;
             case "background":
                 return { type: powerbi.visuals.SubSelectionStylesType.Shape,
                     fill: ref("background", "color", this.t("Prop_background_color", "Color")) } as any;
@@ -1935,8 +1996,15 @@ export class Visual implements IVisual {
                         disabledLabel: this.t("UI_HideHeaders", "Hide headers"), enabledLabel: this.t("UI_ShowHeaders", "Show headers") },
                     nav("headers", this.t("Obj_headers", "Group headers")),
                 ] as any;
-            case "colorScale":
-                return [nav("colorScale", this.t("Obj_colorScale", "Color scale"))] as any;
+            case "legend":
+                return [
+                    { type: powerbi.visuals.VisualShortcutType.Toggle, ...id("legend", "show"), relatedToggledFormattingIds: [id("legend", "show")],
+                        disabledLabel: this.t("UI_HideLegend", "Hide legend"), enabledLabel: this.t("UI_ShowLegend", "Show legend") },
+                    { type: powerbi.visuals.VisualShortcutType.Picker, ...id("legend", "position"), label: this.t("Prop_legend_position", "Position") },
+                    { type: powerbi.visuals.VisualShortcutType.Divider },
+                    nav("legend", this.t("Obj_legend", "Legend")),
+                    nav("colorScale", this.t("Obj_colorScale", "Color scale")),
+                ] as any;
             case "background":
                 return [
                     { type: powerbi.visuals.VisualShortcutType.Reset, relatedResetFormattingIds: [id("background", "color")] },
@@ -2023,7 +2091,14 @@ export class Visual implements IVisual {
                 dd("colorScale", "midpoint", "Middle point", s.midpoint, [["auto", "Enum_mid_auto", "Automatic (0 if values cross it)"], ["none", "Enum_mid_none", "None (middle to high color)"], ["value", "Enum_mid_value", "Custom value"]]),
                 num("colorScale", "midValue", "Custom middle value", s.midValue),
                 num("colorScale", "classes", "Classes (0 = continuous)", s.classes),
-                tog("colorScale", "legend", "Show legend", s.legend),
+            ]),
+            card("legend", "Legend", [
+                tog("legend", "show", "Show", s.legend),
+                dd("legend", "position", "Position", s.legendPos, [["bottom", "Enum_lpos_bottom", "Bottom"], ["top", "Enum_lpos_top", "Top"]]),
+                tog("legend", "showTitle", "Title", s.legendTitle),
+                txt("legend", "titleText", "Title text (empty = field name)", s.legendTitleText),
+                num("legend", "fontSize", "Text size", s.legendFont),
+                col("legend", "color", "Text color (empty = automatic)", s.legendColor),
             ]),
             card("comparison", "Comparison", [
                 tog("comparison", "show", "Show the change", s.cmpShow),
