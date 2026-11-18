@@ -1,0 +1,95 @@
+==========================================
+TITLE (pick one)
+==========================================
+
+1. Treemap for Power BI: groups, percentages and the change vs last year on every tile
+2. The Power BI treemap that tells you what grew — and lists what does not fit
+3. Your treemap shows size, not what changed: colour every tile by growth in Power BI
+4. Power BI treemap with group headers, honest Others and small multiples
+
+(Recommended: 1 for the release video, 3 for a short.)
+
+
+==========================================
+YOUTUBE DESCRIPTION — FULL VIDEO
+==========================================
+
+A treemap shows what is big. It does not show which share of its group each tile is, what changed since last year, or what was too small to get a label. Treemap by TCViz frames every group with its own header and total, writes the percent on each tile, and puts the change against the prior period on every tile.
+
+Get it on Microsoft AppSource: https://marketplace.microsoft.com/en-us/product/tino_callarisa.treemap-tcviz
+Documentation and FAQ: https://tinocallarisa-web.github.io/treemap-tcviz/support.html
+
+──────────────────────────────────────────
+CHAPTERS
+──────────────────────────────────────────
+0:00 The problem: a treemap shows size, not what changed
+0:00 Group, Details and Value: the first treemap
+0:00 Group headers with total and percent; percent of the parent or of the total
+0:00 Others, Top N and the list of what does not fit
+0:00 Zoom into a group, lasso and drilldown
+0:00 Pro: change vs last year on every tile, and colour by the change
+0:00 Pro: colour by a measure (gross margin) with a legend
+0:00 Pro: label values (litres) inside the tile
+0:00 Pro: small multiples by area
+0:00 Styles, setup guide and accessibility
+0:00 Free and Pro
+
+(Fill in the timestamps from the final edit. Delete any chapter the video does not show.)
+
+──────────────────────────────────────────
+WHAT IT DOES
+──────────────────────────────────────────
+✅ One or two group levels, each framed with a header, its total and its percent
+✅ Percent of the parent group or of the grand total on every tile
+✅ Small items grouped into an honest Others, or Top N per group
+✅ A side list names the large tiles that are too narrow for a label
+✅ Click a group header to zoom in; lasso to select several tiles; drilldown on Details
+✅ Negative and blank values are never hidden in silence: they are counted under the chart
+✅ The measure's number format, dynamic format strings included; twelve languages
+✅ Click to filter, highlight, bookmarks, keyboard navigation, high contrast, patterns and reduce motion
+✅ No network requests: everything is computed inside your report
+
+──────────────────────────────────────────
+FREE AND PRO
+──────────────────────────────────────────
+FREE — a complete treemap:
+• Groups with headers, percentages, Others and Top N, the list of what does not fit
+• Zoom to a group, lasso, drilldown, tooltips, Report theme style and the setup guide
+
+PRO — read what changed:
+• Comparison: the change against the prior period or the target on every tile, and tiles coloured by the change
+• Colour by measure: every tile on a scale with a legend (margin, growth, rating)
+• Label values: up to three more measures inside the tile label
+• Small multiples on a shared scale
+• Six style templates
+
+Turn on a Pro feature while editing without a licence and it is drawn working on your own data, under a "Pro preview" watermark.
+
+──────────────────────────────────────────
+LINKS
+──────────────────────────────────────────
+Documentation: https://tinocallarisa-web.github.io/treemap-tcviz/support.html
+Questions: https://github.com/tinocallarisa-web/treemap-tcviz/discussions
+All TCViz visuals: https://tcviz.com
+Support: support@tcviz.com
+
+#PowerBI #Treemap #DataVisualization #PowerBITips
+
+
+==========================================
+SHORT (under 60 s) — DESCRIPTION
+==========================================
+
+Your treemap shows what is big, not what grew. Treemap by TCViz puts the change vs last year on every tile and colours the tiles by it.
+Treemap by TCViz: https://marketplace.microsoft.com/en-us/product/tino_callarisa.treemap-tcviz
+
+#PowerBI #Treemap #Shorts
+
+
+==========================================
+NOTE
+==========================================
+Video: https://www.youtube.com/watch?v=6gEdSGMC9FY  (canonical form; already in src/visual.ts → URL_VIDEO).
+Paste it in Partner Center (Offer listing → Videos) by hand. Never a short link.
+The AppSource link works once the offer is published (the address follows the pattern of the other offers; check it
+then). The documentation and Discussions links go live when the repo tinocallarisa-web/treemap-tcviz is published.

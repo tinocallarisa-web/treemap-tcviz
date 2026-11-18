@@ -53,7 +53,7 @@ function isOurPaidPlan(spIdentifier: unknown): boolean {
 /** Enlaces de la pantalla de inicio. ?ref= cuenta en la web las visitas que llegan desde el visual. */
 const URL_GUIDE = "https://tinocallarisa-web.github.io/treemap-tcviz/support.html";
 const URL_PRODUCT = "https://tcviz.com/product/treemap/?ref=visual-treemap";
-const URL_VIDEO = "";
+const URL_VIDEO = "https://www.youtube.com/watch?v=6gEdSGMC9FY";
 
 // ─── Ajustes ──────────────────────────────────────────────────────────────────
 
