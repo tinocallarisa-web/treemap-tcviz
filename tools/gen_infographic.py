@@ -54,7 +54,7 @@ def pagina(nombre, cuerpo, extra_css=""):
 tmp = tempfile.mkdtemp()
 try:
     # 1. Plantilla común de la web, con la comparación como imagen central
-    shutil.copy(os.path.join(CAP, "02_pro_comparison.png"), os.path.join(tmp, "central_99.png"))
+    shutil.copy(os.path.join(CAP, "10_ficha_central.png"), os.path.join(tmp, "central_99.png"))
     exp, I.EXP = I.EXP, tmp
     h1 = os.path.join(I.OUT, "treemap-infographic.html")
     ficha = I.ficha(P, 99, "What carries the mix, and what changed?")
@@ -81,9 +81,9 @@ li = lambda xs: "".join(f"<li>{e(x)}</li>" for x in xs)
 h2 = pagina("treemap-infographic-pro", cabecera("Free reads the mix. Pro reads what changed.", f'{P["name"]} — the same data, without and with a licence.') + f"""
 <div class="dos">
 <div class="card f"><h2>Free — a complete treemap</h2><div class="sub">Net sales by channel, subchannel and brand.</div>
-<img src="{cap('01_free')}"><ul>{li(free_items)}</ul></div>
+<img src="{cap('10_ficha_free')}"><ul>{li(free_items)}</ul></div>
 <div class="card p"><h2>Pro — the change on every tile</h2><div class="sub">The same tiles against last year: green grew, red fell.</div>
-<img src="{cap('03_pro_color_by_change')}"><ul>{li(P["freemium"]["pro"][:6])}</ul></div>
+<img src="{cap('10_ficha_change')}"><ul>{li(P["freemium"]["pro"][:6])}</ul></div>
 </div>
 <div class="fin"><span>tcviz.com · Power BI custom visual · {e(P["name"])}</span><span>Without a licence, Pro features are drawn working under a "Pro preview" watermark while you edit.</span></div>""", DOS)
 render(h2, os.path.join(I.OUT, "treemap-infographic-pro.png"), os.path.join(ASSETS, "infographic-pro.png"))
@@ -117,7 +117,7 @@ def una(n, titulo, sub, img, lado_h, lado_p):
 
 
 una(1, "What carries the mix, and what changed?", "Group headers with total and percent, the change vs last year on every tile, and a list of what does not fit.",
-    "02_pro_comparison", "Read it in one pass",
+    "10_ficha_comparison", "Read it in one pass",
     ["Each group is framed with its header: total, percent and change.", "Each tile says what it is, how much, what share and how it moved — each part only where it fits.",
      "The large tiles too narrow for a label are numbered and named on the right.", "Items only in last year are counted under the chart, not lost."])
 una(2, "Colour every tile by margin", "Color by measure (Pro): a continuous or stepped scale with a legend in the measure's format.",
@@ -125,13 +125,14 @@ una(2, "Colour every tile by margin", "Color by measure (Pro): a continuous or s
     ["Big pale tiles sell a lot at a thin margin; small dark ones earn more on each euro.", "Set the low, middle and high colours, the middle point and the classes.",
      "Conditional formatting (fx) also works: on each group free, on each tile in Pro."])
 una(3, "One treemap per area", "Small multiples (Pro): the same size or proportional to the total, each panel with its total in the title.",
-    "05_pro_small_multiples", "Compare the mix across areas",
+    "10_ficha_small_multiples", "Compare the mix across areas",
     ["Each panel has the same groups and colours, so the eye compares like with like.", "The title gives the panel's total and its share.",
      "Without a licence, the first four panels show under a Pro preview watermark while you edit."])
-h4 = pagina("treemap-shot-4", cabecera("Readable at any size", "The same visual in a large, medium and small slot, all at the same scale: the layout drops detail, never the reading.") + f"""
-<div class="tres"><div class="card l"><b>Large · 900 × 520</b><img src="{cap('06_size_l')}" style="flex:none;width:738px;object-fit:fill"></div>
-<div class="card"><b>Medium · 520 × 330</b><img src="{cap('06_size_m')}" style="flex:none;width:426px;object-fit:fill"></div>
-<div class="card"><b>Small · 300 × 170</b><img src="{cap('06_size_s')}" style="flex:none;width:246px;object-fit:fill"></div></div>""" + PIE, UNA)
+# Las tres a la misma escala (1,35x) para que el texto del visual se lea en la ficha (rechazo 100.3.2.2, 25-11).
+h4 = pagina("treemap-shot-4", cabecera("Readable at any size", "The same visual in a large, medium and small slot, shown at the same scale: the layout drops detail, never the reading.") + f"""
+<div class="tres"><div class="card l"><b>Large · 560 × 330</b><img src="{cap('10_ficha_size_l')}" style="flex:none;width:756px;object-fit:fill"></div>
+<div class="card"><b>Medium · 360 × 215</b><img src="{cap('10_ficha_size_m')}" style="flex:none;width:486px;object-fit:fill"></div>
+<div class="card"><b>Small · 240 × 140</b><img src="{cap('10_ficha_size_s')}" style="flex:none;width:324px;object-fit:fill"></div></div>""" + PIE, UNA)
 render(h4, os.path.join(I.OUT, "treemap-shot-4.png"), os.path.join(ASSETS, "Screenshot_4.png"))
 # Rechazo 25-11 (100.3.2.2): seis miniaturas eran ilegibles. Tres estilos grandes, los seis nombrados en el subtítulo.
 est = "".join(f'<div class="card"><img src="{cap("10_ficha_style_" + s)}"><b>{s.title()}</b></div>'

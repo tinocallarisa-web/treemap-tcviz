@@ -118,6 +118,13 @@ async def main():
         # Ficha de AppSource (rechazo 25-11, 100.3.2.2: imágenes 2 y 5 ilegibles): visual a menos px lógicos y dpr 3,
         # para que al colocarlo en la plantilla de 1366x768 su texto salga ampliado (≥ ~13 px) y nítido.
         await shot(b, "10_ficha_color_measure", dataview(color=True), 660, 400, dpr=3)
+        await shot(b, "10_ficha_central", dataview(cmp=True, group=("Channel",)), 620, 212, dpr=3)
+        await shot(b, "10_ficha_comparison", dataview(cmp=True, labels=True), 660, 400, dpr=3)
+        await shot(b, "10_ficha_free", dataview(), 440, 270, dpr=3)
+        await shot(b, "10_ficha_change", dataview(cmp=True, objects={"comparison": {"colorByChange": True}}), 440, 270, dpr=3)
+        await shot(b, "10_ficha_small_multiples", dataview(group=("Channel",), panel="Area", cmp=True), 760, 400, dpr=3)
+        for nm, (w, h) in {"l": (560, 330), "m": (360, 215), "s": (240, 140)}.items():
+            await shot(b, "10_ficha_size_" + nm, dataview(cmp=True), w, h, dpr=3)
         for st in ("boardroom", "ledger", "aurora"):
             await shot(b, "10_ficha_style_" + st, dataview(cmp=True, objects={"style": {"template": st}}), 320, 450, dpr=3)
         await b.close()
