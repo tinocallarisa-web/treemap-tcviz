@@ -80,8 +80,8 @@ def dataview(group=("Channel", "Subchannel"), details="Brand", panel=None, cmp=F
             "categorical": {"categories": cats, "values": vals}}
 
 
-async def shot(browser, name, dv, W, H, view=0, theme_bg="#FFFFFF"):
-    pg = await browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=2)
+async def shot(browser, name, dv, W, H, view=0, theme_bg="#FFFFFF", dpr=2):
+    pg = await browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=dpr)
     errs = []
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -115,6 +115,11 @@ async def main():
         await shot(b, "08_guide", dataview(), 960, 560, view=1)
         for st in ("boardroom", "ledger", "editorial", "signal", "aurora", "terrace"):
             await shot(b, "09_style_" + st, dataview(cmp=True, objects={"style": {"template": st}}), 640, 380)
+        # Ficha de AppSource (rechazo 25-11, 100.3.2.2: imágenes 2 y 5 ilegibles): visual a menos px lógicos y dpr 3,
+        # para que al colocarlo en la plantilla de 1366x768 su texto salga ampliado (≥ ~13 px) y nítido.
+        await shot(b, "10_ficha_color_measure", dataview(color=True), 660, 400, dpr=3)
+        for st in ("boardroom", "ledger", "aurora"):
+            await shot(b, "10_ficha_style_" + st, dataview(cmp=True, objects={"style": {"template": st}}), 320, 450, dpr=3)
         await b.close()
 
 

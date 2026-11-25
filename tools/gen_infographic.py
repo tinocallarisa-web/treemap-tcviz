@@ -104,6 +104,11 @@ UNA = """.una{position:absolute;left:24px;right:24px;top:112px;bottom:40px;displ
 .est img{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;display:block;border-radius:3px} .est b{font-size:12.5px;margin-top:5px;color:#555}"""
 
 
+EST3 = """.est3{position:absolute;left:24px;right:24px;top:112px;bottom:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.est3 .card{padding:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.est3 img{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;display:block;border-radius:3px} .est3 b{font-size:15px;margin-top:6px;color:#444}"""
+
+
 def una(n, titulo, sub, img, lado_h, lado_p):
     ps = "".join(f"<p>{e(x)}</p>" for x in lado_p)
     h = pagina(f"treemap-shot-{n}", cabecera(titulo, sub) + f"""<div class="una"><div class="card"><img src="{cap(img)}"></div>
@@ -116,7 +121,7 @@ una(1, "What carries the mix, and what changed?", "Group headers with total and 
     ["Each group is framed with its header: total, percent and change.", "Each tile says what it is, how much, what share and how it moved — each part only where it fits.",
      "The large tiles too narrow for a label are numbered and named on the right.", "Items only in last year are counted under the chart, not lost."])
 una(2, "Colour every tile by margin", "Color by measure (Pro): a continuous or stepped scale with a legend in the measure's format.",
-    "04_pro_color_measure", "Size is sales, colour is margin",
+    "10_ficha_color_measure", "Size is sales, colour is margin",
     ["Big pale tiles sell a lot at a thin margin; small dark ones earn more on each euro.", "Set the low, middle and high colours, the middle point and the classes.",
      "Conditional formatting (fx) also works: on each group free, on each tile in Pro."])
 una(3, "One treemap per area", "Small multiples (Pro): the same size or proportional to the total, each panel with its total in the title.",
@@ -128,9 +133,10 @@ h4 = pagina("treemap-shot-4", cabecera("Readable at any size", "The same visual 
 <div class="card"><b>Medium · 520 × 330</b><img src="{cap('06_size_m')}" style="flex:none;width:426px;object-fit:fill"></div>
 <div class="card"><b>Small · 300 × 170</b><img src="{cap('06_size_s')}" style="flex:none;width:246px;object-fit:fill"></div></div>""" + PIE, UNA)
 render(h4, os.path.join(I.OUT, "treemap-shot-4.png"), os.path.join(ASSETS, "Screenshot_4.png"))
-est = "".join(f'<div class="card"><img src="{cap("09_style_" + s)}"><b>{s.title()}</b></div>'
-              for s in ("boardroom", "ledger", "editorial", "signal", "aurora", "terrace"))
-h5 = pagina("treemap-shot-5", cabecera("Six collection styles", "The same looks as the rest of TCViz, so a report reads as one. Report theme is free; the six styles are Pro.") +
-            f'<div class="est">{est}</div>' + PIE, UNA)
+# Rechazo 25-11 (100.3.2.2): seis miniaturas eran ilegibles. Tres estilos grandes, los seis nombrados en el subtítulo.
+est = "".join(f'<div class="card"><img src="{cap("10_ficha_style_" + s)}"><b>{s.title()}</b></div>'
+              for s in ("boardroom", "ledger", "aurora"))
+h5 = pagina("treemap-shot-5", cabecera("Six collection styles", "Boardroom, Ledger, Editorial, Signal, Aurora and Terrace: the same looks as the rest of TCViz. Report theme is free; the six styles are Pro.") +
+            f'<div class="est3">{est}</div>' + PIE, UNA + EST3)
 render(h5, os.path.join(I.OUT, "treemap-shot-5.png"), os.path.join(ASSETS, "Screenshot_5.png"))
 print("ok")
