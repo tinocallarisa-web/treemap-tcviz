@@ -1,7 +1,8 @@
 Treemap by TCViz 1.0.0.0 - GUID treemapTCVizD249EF3C58F146A886F3F3FB2799DBC1
+Resubmission: display name only. Package unchanged.
 
 SOURCE CODE
-github.com/tinocallarisa-web/treemap-tcviz, branch "certification". Public, no credentials.
+https://github.com/tinocallarisa-web/treemap-tcviz, branch "certification". Public, no credentials.
 
 TESTING THE PREMIUM FEATURES - NO KEY NEEDED
 Pro is granted by the AppSource plan through IVisualLicenseManager; no activation key exists.
